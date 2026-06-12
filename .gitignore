@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+.installed.cfg
+dist/
+build/
+
+# Virtual env
+venv/
+.venv/
+env/
+.env
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+
+# ruff
+.ruff_cache/
+
+# Smart.UI assets descargados (no committear, se restauran con descarga)
+static/smart-ui/*
+!static/smart-ui/.gitkeep
+
+# Docker
+*.pid
+
+# OS
+Thumbs.db
+ehthumbs.db
+desktop.ini
+nul
+
+# Migraciones de Django: SÍ committear, NO ignorar
+# (las migraciones son parte del repo)
+
+# Backups y archivos temporales
+*.bak
+*.tmp
+tmp/
+
+# Claude Code: configuración local y cache
+.claude/
+
+# Workspace de VS Code (configuración personal)
+*.code-workspace
