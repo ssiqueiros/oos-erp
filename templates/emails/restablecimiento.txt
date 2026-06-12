@@ -1,0 +1,14 @@
+Hola {{ usuario.first_name|default:usuario.username }},
+
+Tu administrador solicitó un restablecimiento de contraseña para tu cuenta de HEB Sistemas. Para definir una nueva contraseña, ingresa al siguiente link:
+
+{{ url }}
+
+El link expira en {{ ttl_horas }} hora(s) por seguridad. Si el link expira, pide a tu administrador uno nuevo.
+
+Tu nombre de usuario es: {{ usuario.username }}
+
+Si no solicitaste este restablecimiento, comunícate con tu administrador. Hasta hacerlo, NO ingreses al link.
+
+—
+HEB Sistemas

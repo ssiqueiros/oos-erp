@@ -1,0 +1,12 @@
+Hola {{ usuario.first_name|default:usuario.username }},
+
+Tu código de verificación de HEB Sistemas es:
+
+    {{ codigo }}
+
+Este código expira en {{ ttl_min }} minutos. Úsalo para terminar tu inicio de sesión.
+
+Si no intentaste entrar al sistema, ignora este correo y considera cambiar tu contraseña. No se realizará ninguna acción mientras nadie capture el código.
+
+—
+HEB Sistemas

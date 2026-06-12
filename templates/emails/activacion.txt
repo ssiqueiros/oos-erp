@@ -1,0 +1,14 @@
+Hola {{ usuario.first_name|default:usuario.username }},
+
+Te invitamos a activar tu cuenta de HEB Sistemas. Para definir tu contraseña, ingresa al siguiente link:
+
+{{ url }}
+
+El link expira en {{ ttl_horas }} hora(s) por seguridad. Si el link expira, pide a tu administrador que te reenvíe uno nuevo.
+
+Tu nombre de usuario es: {{ usuario.username }}
+
+Si no esperabas este correo, ignóralo. No se realizará ninguna acción.
+
+—
+HEB Sistemas

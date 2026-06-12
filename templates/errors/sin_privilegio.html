@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load oos_icons %}
+
+{% block title %}Sin acceso · OOS Sistemas{% endblock %}
+
+{% block content %}
+<section class="card card--narrow" style="margin: 60px auto; text-align: center;">
+    <div style="color: var(--status-danger); margin-bottom: 12px;">
+        {% icon "shieldCheck" size=48 %}
+    </div>
+    <h1 class="page-title">Sin acceso</h1>
+    <p class="page-subtitle" style="margin: 12px auto 24px;">
+        No tienes el privilegio requerido para entrar a esta pantalla.
+    </p>
+    <p style="font-size: 12px; color: var(--fg-subtle); margin-bottom: 24px;">
+        <strong>Programa:</strong> <code>{{ programa_clave }}</code><br>
+        <strong>Privilegio requerido:</strong> <code>{{ privilegio_clave }}</code><br>
+        <strong>Responsabilidad activa:</strong> <code>{{ responsabilidad_clave|default:"(no definida)" }}</code>
+    </p>
+    <a class="btn btn--primary" href="{% url 'dashboard:home' %}">Volver al dashboard</a>
+</section>
+{% endblock %}

@@ -48,6 +48,15 @@ ignore = [
 "**/tests/**" = ["S105", "S106", "S311"]
 "**/settings/**" = ["F401", "F403", "F405", "S104"]
 
+[tool.ruff.lint.isort]
+# Alinear con [tool.isort] para que isort + ruff no entren en loop al
+# clasificar `django` vs `django_filters`/`rest_framework` (3rd party).
+section-order = ["future", "standard-library", "django", "third-party", "first-party", "local-folder"]
+known-first-party = ["apps", "config"]
+
+[tool.ruff.lint.isort.sections]
+django = ["django"]
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]

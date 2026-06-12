@@ -1,0 +1,144 @@
+{% load static oos_icons %}
+{# Sidebar híbrido (épica 1.4): #}
+{#   - Principal, En Desarrollo y Análisis quedan hardcoded de forma intencional. #}
+{#   - Módulos se construye en runtime con el context_processor `menu_dinamico` #}
+{#     a partir de las Responsabilidades, Menús y Programas a los que el usuario #}
+{#     tiene al menos privilegio CONS. Configurable desde el Centro de comando. #}
+{# Marcado de item activo: comparar request.resolver_match.view_name con la clave de cada item. #}
+{% with current=request.resolver_match.view_name|default:"" %}
+<aside class="sidebar" data-collapsed="false" id="sidebar">
+    <div class="sidebar__brand">
+        <img class="sidebar__logo-img" src="{% static 'img/logo_oos.png' %}" alt="OOS">
+        <div class="sidebar__brand-text">
+            <div class="sidebar__brand-name">Sistemas</div>
+            <div class="sidebar__brand-sub">v 2.0 · enterprise</div>
+        </div>
+        <button class="sidebar__collapse" type="button" id="sidebar-collapse-top" aria-label="Colapsar">
+            {% icon "chevronLeft" size=14 %}
+        </button>
+    </div>
+
+    <div class="sidebar__search">
+        <div style="position: relative;">
+            <span class="input-icon">{% icon "search" size=14 %}</span>
+            <input class="input input--with-icon" type="search" placeholder="Buscar…" aria-label="Buscar">
+        </div>
+    </div>
+
+    <nav class="sidebar__nav">
+        <div>
+            <div class="sidebar__section">Principal</div>
+            <div class="nav-group">
+                <a class="nav-item {% if current == 'dashboard:home' %}active{% endif %}" href="{% url 'dashboard:home' %}">
+                    <span class="nav-item__icon">{% icon "dashboard" %}</span>
+                    <span class="nav-item__label">Dashboard</span>
+                </a>
+            </div>
+        </div>
+
+        {% if menu_dinamico %}
+        <div>
+            <div class="sidebar__section">Módulos</div>
+            {% for resp in menu_dinamico %}
+                <div class="nav-group" data-group="resp-{{ resp.orden }}">
+                    <button class="nav-item" type="button" data-toggle-group="resp-{{ resp.orden }}">
+                        <span class="nav-item__icon">{% icon resp.icono|default:"folder" %}</span>
+                        <span class="nav-item__label">{{ resp.nombre }}</span>
+                        <span class="nav-item__chev">{% icon "chevronRight" size=14 %}</span>
+                    </button>
+                    <div class="nav-children">
+                        <div class="nav-children__inner">
+                            {% for menu in resp.menus %}
+                                <div class="nav-group" data-group="resp-{{ resp.orden }}-m{{ menu.orden }}">
+                                    <button class="nav-item nav-item--menu" type="button" data-toggle-group="resp-{{ resp.orden }}-m{{ menu.orden }}">
+                                        {% if menu.icono %}
+                                        <span class="nav-item__icon">{% icon menu.icono %}</span>
+                                        {% else %}
+                                        <span class="nav-item__bullet" aria-hidden="true"></span>
+                                        {% endif %}
+                                        <span class="nav-item__label">{{ menu.etiqueta }}</span>
+                                        <span class="nav-item__chev">{% icon "chevronRight" size=12 %}</span>
+                                    </button>
+                                    <div class="nav-children">
+                                        <div class="nav-children__inner">
+                                            {% for programa in menu.programas %}
+                                            <a class="nav-sub {% if programa.is_active %}active{% endif %}" href="{{ programa.url }}">
+                                                <span>{{ programa.etiqueta }}</span>
+                                            </a>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div>
+            <div class="sidebar__section">Análisis</div>
+            <div class="nav-group">
+                <a class="nav-item" href="{% url 'dashboard:placeholder_single' route='reportes' %}">
+                    <span class="nav-item__icon">{% icon "chart" %}</span>
+                    <span class="nav-item__label">Reportes</span>
+                </a>
+            </div>
+            <div class="nav-group">
+                <a class="nav-item" href="{% url 'dashboard:placeholder_single' route='auditoria' %}">
+                    <span class="nav-item__icon">{% icon "shieldCheck" %}</span>
+                    <span class="nav-item__label">Auditoría</span>
+                </a>
+            </div>
+        </div>
+
+        {# Sección "En Desarrollo": vivero temporal para pantallas recién entregadas #}
+        {# que aún no están acomodadas en su Menú definitivo desde el Centro de comando. #}
+        {# Se restaura aquí cuando se entregue una pantalla nueva. #}
+        <div>
+            <div class="sidebar__section">En Desarrollo</div>
+            <div class="nav-group">
+                <a class="nav-item {% if current == 'seguridad:dashboard_seguridad' %}active{% endif %}" href="{% url 'seguridad:dashboard_seguridad' %}">
+                    <span class="nav-item__icon">{% icon "dashboard" %}</span>
+                    <span class="nav-item__label">Dashboard Seguridad</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="sidebar__foot">
+        {% if request.user.is_authenticated %}
+            {% with full_name=request.user.get_full_name email=request.user.email %}
+            {% user_hue request.user.username as foot_hue %}
+            <span class="avatar" {% if not request.user.foto %}data-hue="{{ foot_hue }}"{% endif %} aria-hidden="true">
+                {% if request.user.foto %}
+                    <img src="{{ request.user.foto.url }}" alt="">
+                {% elif request.user.first_name or request.user.last_name %}
+                    {{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+                {% else %}
+                    {{ request.user.username|slice:":1"|upper }}
+                {% endif %}
+            </span>
+            <div class="sidebar__foot-text">
+                <div class="sidebar__foot-name">{{ full_name|default:email|default:request.user.username }}</div>
+                {% if email and full_name %}
+                    <div class="sidebar__foot-role">{{ email }}</div>
+                {% endif %}
+            </div>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin: 0;">
+                {% csrf_token %}
+                <button class="sidebar__collapse" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">
+                    {% icon "logout" size=14 %}
+                </button>
+            </form>
+            {% endwith %}
+        {% else %}
+            <span class="avatar" data-hue="1" aria-hidden="true">?</span>
+            <div class="sidebar__foot-text">
+                <div class="sidebar__foot-name">Sin sesión</div>
+            </div>
+        {% endif %}
+    </div>
+</aside>
+{% endwith %}

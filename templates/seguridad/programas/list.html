@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Programas · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Programas" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Catálogo global de programas, subprogramas y funciones del sistema</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="pg-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Programas' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="pg-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nuevo programa{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nuevo</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="pg-incluir-inactivos">
+                <span>Incluir inactivos</span>
+            </label>
+            <button type="button" class="btn-icon" id="pg-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="pg-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="pg-counter">Registros: <strong id="pg-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel: slideover de 3 tabs (Datos / Privilegios disponibles / Subprogramas) -->
+<div class="slide-panel-backdrop" id="pg-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--lg" id="pg-panel" role="dialog" aria-modal="true" aria-labelledby="pg-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Programas' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="pg-panel-title">Nuevo programa</h2>
+            <p class="slide-panel__subtitle" id="pg-panel-subtitle">Crea un programa, subprograma o función ejecutable del sistema.</p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="pg-panel-delete"
+                    aria-label="Eliminar programa"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="pg-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Secciones del programa">
+        <button type="button" class="tab tab--active" id="pg-tab-datos" role="tab" aria-selected="true" data-tab="datos">
+            Datos
+        </button>
+        <button type="button" class="tab" id="pg-tab-privs" role="tab" aria-selected="false" data-tab="privs">
+            Privilegios disponibles
+            <span class="tab__count" id="pg-tab-privs-count" hidden>0</span>
+        </button>
+        <button type="button" class="tab" id="pg-tab-subs" role="tab" aria-selected="false" data-tab="subs">
+            Subprogramas
+            <span class="tab__count" id="pg-tab-subs-count" hidden>0</span>
+        </button>
+    </nav>
+
+    <div class="slide-panel__body">
+        <form id="pg-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <!-- ===== TAB DATOS ===== -->
+            <section class="tab-panel tab-panel--active" id="pg-panel-datos" role="tabpanel" aria-labelledby="pg-tab-datos">
+                <div class="form-grid form-grid--2">
+                    <div class="form-row">
+                        <label class="form-label" for="pg-panel-clave">Clave <span class="form-required" aria-hidden="true">*</span></label>
+                        <input type="text" id="pg-panel-clave" name="clave" class="input mono"
+                               maxlength="{{ campos_meta.clave.max_length|default:25 }}" minlength="3" required autocomplete="off"
+                               placeholder="Ej. SEG_USUARIOS_LIST">
+                        <div class="form-help">Identificador único. MAYÚSCULAS, números y _.</div>
+                        <div class="form-error" id="pg-panel-clave-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="pg-panel-url_name">URL name <span class="form-required" aria-hidden="true">*</span></label>
+                        <input type="text" id="pg-panel-url_name" name="url_name" class="input mono"
+                               maxlength="{{ campos_meta.url_name.max_length|default:45 }}" required autocomplete="off"
+                               placeholder="Ej. usuarios_list">
+                        <div class="form-help">Nombre de la ruta Django (snake_case).</div>
+                        <div class="form-error" id="pg-panel-url_name-error" hidden></div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="pg-panel-nombre">Nombre <span class="form-required" aria-hidden="true">*</span></label>
+                    <input type="text" id="pg-panel-nombre" name="nombre" class="input"
+                           maxlength="{{ campos_meta.nombre.max_length|default:70 }}" required
+                           placeholder="Ej. Usuarios">
+                    <div class="form-help">Texto visible para el usuario en el menú.</div>
+                    <div class="form-error" id="pg-panel-nombre-error" hidden></div>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label" for="pg-panel-descripcion">Descripción</label>
+                    <textarea id="pg-panel-descripcion" name="descripcion" class="input" rows="2"
+                              placeholder="Breve descripción de qué hace este programa."></textarea>
+                    <div class="form-error" id="pg-panel-descripcion-error" hidden></div>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label">Tipo <span class="form-required" aria-hidden="true">*</span></label>
+                    <div class="radio-cards" role="radiogroup" aria-label="Tipo de programa">
+                        <label class="radio-card" data-tipo="0">
+                            <input type="radio" name="tipo" value="0" checked>
+                            <div class="radio-card__body">
+                                <div class="radio-card__title">Programa</div>
+                                <div class="radio-card__desc">Pantalla principal del sistema. Puede tener subprogramas hijos.</div>
+                            </div>
+                        </label>
+                        <label class="radio-card" data-tipo="1">
+                            <input type="radio" name="tipo" value="1">
+                            <div class="radio-card__body">
+                                <div class="radio-card__title">Subprograma</div>
+                                <div class="radio-card__desc">Pantalla anidada. Pertenece a un programa padre.</div>
+                            </div>
+                        </label>
+                        <label class="radio-card" data-tipo="2">
+                            <input type="radio" name="tipo" value="2">
+                            <div class="radio-card__body">
+                                <div class="radio-card__title">Función</div>
+                                <div class="radio-card__desc">Acción ejecutable. No tiene privilegios; quien la ve la puede ejecutar.</div>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-help" id="pg-panel-tipo-warn" hidden></div>
+                    <div class="form-error" id="pg-panel-tipo-error" hidden></div>
+                </div>
+
+                <div class="form-grid form-grid--2">
+                    <div class="form-row">
+                        <label class="form-label" for="pg-panel-nombre_modulo">Aplicación <span class="form-required" aria-hidden="true">*</span></label>
+                        <input type="text" id="pg-panel-nombre_modulo" name="nombre_modulo" class="input"
+                               list="pg-aplicaciones-list"
+                               maxlength="{{ campos_meta.nombre_modulo.max_length|default:45 }}" required autocomplete="off"
+                               placeholder="Ej. seguridad">
+                        <datalist id="pg-aplicaciones-list">
+                            {% for app in aplicaciones_existentes %}
+                                <option value="{{ app }}"></option>
+                            {% endfor %}
+                        </datalist>
+                        <div class="form-help">Aplicación a la que pertenece (texto libre).</div>
+                        <div class="form-error" id="pg-panel-nombre_modulo-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label">Estatus</label>
+                        <label class="check" style="padding-top: 6px;">
+                            <input type="checkbox" id="pg-panel-activo" name="activo" checked>
+                            <span id="pg-panel-activo-label">Activo</span>
+                        </label>
+                        <div class="form-help">Solo los activos aparecen al asignar privilegios.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== TAB PRIVILEGIOS DISPONIBLES ===== -->
+            <section class="tab-panel" id="pg-panel-privs" role="tabpanel" aria-labelledby="pg-tab-privs" hidden>
+                <div class="panel-info">
+                    {% icon "info" size=14 %}
+                    <span>Estos son los privilegios que un usuario podrá tener sobre este programa.
+                          <strong>CONS</strong> es obligatorio cuando aplica y no se puede quitar.</span>
+                </div>
+
+                <div class="section-head">
+                    <div class="section-head__title">
+                        <span id="pg-privs-count-text">0 privilegios asignados</span>
+                    </div>
+                    <div class="section-head__actions">
+                        <button type="button" class="btn btn--secondary" id="pg-btn-add-base-priv"
+                                title="Agregar los privilegios marcados como base del catálogo">
+                            <span class="btn__icon">{% icon "shieldCheck" size=14 %}</span>
+                            <span>Agregar base</span>
+                        </button>
+                        <button type="button" class="btn btn--secondary" id="pg-btn-add-priv">
+                            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+                            <span>Agregar privilegio</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="chip-list" id="pg-privs-list" data-empty-text="Aún no hay privilegios asignados.">
+                    <div class="empty-state empty-state--inline" id="pg-privs-empty">
+                        Aún no hay privilegios asignados.
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== TAB SUBPROGRAMAS ===== -->
+            <section class="tab-panel" id="pg-panel-subs" role="tabpanel" aria-labelledby="pg-tab-subs" hidden>
+                <div class="section-head">
+                    <div class="section-head__title">
+                        <span id="pg-subs-count-text">Este programa aún no tiene subprogramas.</span>
+                    </div>
+                    <button type="button" class="btn btn--secondary" id="pg-btn-add-sub">
+                        <span class="btn__icon">{% icon "plus" size=14 %}</span>
+                        <span>Agregar subprograma</span>
+                    </button>
+                </div>
+
+                <div class="row-list row-list--bordered" id="pg-subs-list">
+                    <div class="empty-state empty-state--inline" id="pg-subs-empty">
+                        Aún no hay subprogramas. Los subprogramas son pantallas anidadas dentro de este programa.
+                    </div>
+                </div>
+
+                <div class="panel-info panel-info--muted">
+                    {% icon "info" size=13 %}
+                    <span>Un subprograma solo puede tener un padre. Al quitarlo aquí queda disponible para asignarse a otro programa.</span>
+                </div>
+            </section>
+
+            <div class="form-global-error" id="pg-panel-global-error" hidden></div>
+        </form>
+    </div>
+
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="pg-panel-cancel">Cancelar</button>
+            <button type="submit" form="pg-panel-form" class="btn btn--primary" id="pg-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<!-- Modal: agregar privilegio (multi-select del catálogo) -->
+<dialog class="modal modal--md" id="pg-add-priv-modal">
+    <form method="dialog" class="modal__form">
+        <header class="modal__header">
+            <h2 class="modal__title">Agregar privilegios disponibles</h2>
+            <button type="button" class="btn-icon" id="pg-add-priv-close" aria-label="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </header>
+        <div class="modal__body">
+            <p class="form-help" style="margin-bottom: 10px;">
+                Selecciona uno o varios privilegios del catálogo global. Solo se muestran los que aún no están asignados.
+            </p>
+            <div class="input-with-icon" style="margin-bottom: 12px;">
+                <span class="input-icon">{% icon "search" size=14 %}</span>
+                <input type="search" id="pg-add-priv-search" class="input input--with-icon" placeholder="Buscar por clave o nombre…" autocomplete="off">
+            </div>
+            <div class="row-list row-list--bordered row-list--scroll" id="pg-add-priv-list">
+                <div class="empty-state empty-state--inline" id="pg-add-priv-empty">Sin privilegios disponibles.</div>
+            </div>
+            <div class="form-error" id="pg-add-priv-error" hidden></div>
+        </div>
+        <div class="modal__actions">
+            <button type="button" class="btn btn--ghost" id="pg-add-priv-cancel">Cancelar</button>
+            <button type="button" class="btn btn--primary" id="pg-add-priv-confirm">
+                Agregar <span id="pg-add-priv-count" hidden></span>
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: asignar subprograma (radio single-select de huérfanos) -->
+<dialog class="modal modal--md" id="pg-add-sub-modal">
+    <form method="dialog" class="modal__form">
+        <header class="modal__header">
+            <h2 class="modal__title" id="pg-add-sub-title">Agregar subprograma</h2>
+            <button type="button" class="btn-icon" id="pg-add-sub-close" aria-label="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </header>
+        <div class="modal__body">
+            <p class="form-help" style="margin-bottom: 10px;">
+                Solo se muestran subprogramas y funciones <strong>sin padre asignado</strong>.
+                Para mover uno que ya tiene padre, primero quítalo de su programa actual.
+            </p>
+            <div class="input-with-icon" style="margin-bottom: 12px;">
+                <span class="input-icon">{% icon "search" size=14 %}</span>
+                <input type="search" id="pg-add-sub-search" class="input input--with-icon" placeholder="Buscar por clave o nombre…" autocomplete="off">
+            </div>
+            <div class="row-list row-list--bordered row-list--scroll" id="pg-add-sub-list">
+                <div class="empty-state empty-state--inline" id="pg-add-sub-empty">Sin subprogramas disponibles.</div>
+            </div>
+            <div class="form-error" id="pg-add-sub-error" hidden></div>
+        </div>
+        <div class="modal__actions">
+            <button type="button" class="btn btn--ghost" id="pg-add-sub-cancel">Cancelar</button>
+            <button type="button" class="btn btn--primary" id="pg-add-sub-confirm">Agregar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: confirmar eliminación de programa -->
+<dialog class="modal" id="pg-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar programa</h2>
+        <p class="modal__body" id="pg-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="pg-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: privilegio en uso (no se puede quitar) -->
+<dialog class="modal modal--md" id="pg-priv-inuse-modal">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">No se puede quitar este privilegio</h2>
+        <div class="modal__body">
+            <p id="pg-priv-inuse-text">Este privilegio está en uso.</p>
+            <div class="row-list row-list--bordered" id="pg-priv-inuse-sample" style="margin-top: 10px;"></div>
+            <p class="form-help" style="margin-top: 10px;">
+                Quita primero las asignaciones de los usuarios desde la pantalla de Responsabilidades.
+                Si el programa lo usa en código, revisa antes de modificarlo.
+            </p>
+        </div>
+        <div class="modal__actions">
+            <button class="btn btn--primary" value="cancel">Entendido</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/programas_list.js' %}"></script>
+{% endblock %}

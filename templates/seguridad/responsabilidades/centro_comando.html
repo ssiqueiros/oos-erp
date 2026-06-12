@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Privilegios de {{ responsabilidad.nombre }} · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles page-header__titles--with-back">
+        <a href="{% url 'seguridad:responsabilidades_list' %}" class="btn btn--ghost btn--sm" title="Volver a Responsabilidades">
+            <span class="btn__icon">{% icon "chevronLeft" size=14 %}</span>
+            <span>Responsabilidades</span>
+        </a>
+        <span class="page-header__separator" aria-hidden="true"></span>
+        <div class="page-header__titles-inner">
+            <h1 class="page-title">Privilegios de {{ responsabilidad.nombre }}</h1>
+            <p class="page-subtitle">Asigna usuarios y configura sus privilegios sobre los programas de esta responsabilidad.</p>
+        </div>
+    </div>
+    <div class="page-header__actions">
+        <a href="{% url 'seguridad:responsabilidad_menus' resp_id=responsabilidad.id %}" class="btn btn--ghost">
+            <span class="btn__icon">{% icon "settings" size=14 %}</span>
+            <span>Menús</span>
+            <span class="btn__icon">{% icon "chevronRight" size=14 %}</span>
+        </a>
+    </div>
+</header>
+
+<section class="split-pane" id="cc-root" data-resp-id="{{ responsabilidad.id }}" data-resp-nombre="{{ responsabilidad.nombre }}"
+    data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+    data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+    data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}">
+
+    <!-- LEFT: lista de usuarios asignados -->
+    <aside class="split-pane__aside">
+        <div class="split-pane__aside-head">
+            <h2 class="split-pane__aside-title">Usuarios asignados</h2>
+            <div style="position: relative;">
+                <span class="input-icon" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--fg-subtle);">{% icon "search" size=14 %}</span>
+                <input type="text" class="input" id="cc-usr-search" style="padding-left: 32px;"
+                    placeholder="Buscar usuario…" autocomplete="off">
+            </div>
+        </div>
+        <div class="split-pane__aside-list" id="cc-usr-list" role="listbox" aria-label="Usuarios asignados a la responsabilidad">
+            <div class="split-pane__aside-empty" id="cc-usr-list-empty">Cargando…</div>
+        </div>
+        <div class="split-pane__aside-foot">
+            <button type="button" class="btn btn--primary" id="cc-btn-asignar-usuario" style="width: 100%;"
+                    title="{% if 'ALTA' in privilegios %}Asignar un usuario a esta responsabilidad{% else %}Requiere privilegio ALTA{% endif %}"
+                    {% if "ALTA" not in privilegios %}disabled{% endif %}>
+                <span class="btn__icon">{% icon "plus" size=14 %}</span>
+                <span>Asignar usuario</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- RIGHT: matriz de privilegios del usuario seleccionado -->
+    <section class="split-pane__main">
+        <div id="cc-empty" class="split-pane__empty">
+            Selecciona un usuario del panel izquierdo para configurar sus privilegios.
+        </div>
+
+        <div id="cc-detail" hidden>
+            <!-- Header con usuario seleccionado -->
+            <div class="split-pane__main-head">
+                <span class="avatar avatar--lg" id="cc-detail-avatar" data-hue="1" aria-hidden="true">?</span>
+                <div style="flex: 1; min-width: 0;">
+                    <h2 class="split-pane__main-title" id="cc-detail-nombre">—</h2>
+                    <div class="split-pane__main-sub" id="cc-detail-email">—</div>
+                </div>
+                <div class="counter-pill">
+                    <span class="counter-pill__num" id="cc-detail-count">0</span>
+                    <span class="counter-pill__lbl">privilegios activos</span>
+                </div>
+                <button type="button" class="btn-icon btn-icon--danger" id="cc-btn-remove-user"
+                    title="{% if 'DEL' in privilegios %}Remover de la responsabilidad{% else %}Requiere privilegio DEL{% endif %}"
+                    aria-label="Remover usuario de la responsabilidad"
+                    {% if "DEL" not in privilegios %}disabled{% endif %}>
+                    {% icon "trash" size=16 %}
+                </button>
+            </div>
+
+            <!-- Toolbar de acciones masivas -->
+            <div class="split-pane__main-toolbar">
+                <button type="button" class="btn btn--primary btn--sm" id="cc-btn-copy"
+                        title="{% if 'MOD' in privilegios %}Copiar privilegios de otro usuario{% else %}Requiere privilegio MOD{% endif %}"
+                        {% if "MOD" not in privilegios %}disabled{% endif %}>
+                    <span class="btn__icon">{% icon "user" size=14 %}</span>
+                    <span>Copiar de otro usuario</span>
+                </button>
+                <button type="button" class="btn btn--secondary btn--sm" id="cc-btn-asignar-todo"
+                        title="{% if 'MOD' in privilegios %}Asignar todos los privilegios disponibles{% else %}Requiere privilegio MOD{% endif %}"
+                        {% if "MOD" not in privilegios %}disabled{% endif %}>
+                    <span class="btn__icon">{% icon "check" size=14 %}</span>
+                    <span>Asignar todo</span>
+                </button>
+                <button type="button" class="btn btn--ghost btn--sm" id="cc-btn-limpiar"
+                        title="{% if 'MOD' in privilegios %}Limpiar todos los privilegios{% else %}Requiere privilegio MOD{% endif %}"
+                        {% if "MOD" not in privilegios %}disabled{% endif %}>
+                    <span class="btn__icon">{% icon "x" size=14 %}</span>
+                    <span>Limpiar todo</span>
+                </button>
+                <div style="flex: 1;"></div>
+                <span class="text-mute text-xs" id="cc-warn-cons" hidden>
+                    {% icon "warning" size=13 %} <span id="cc-warn-cons-text"></span>
+                </span>
+            </div>
+
+            <!-- Matriz Programa x Privilegio agrupada por Menú -->
+            <div class="split-pane__main-body" style="overflow-y: auto;" id="cc-matriz">
+                <div style="padding: 32px; text-align: center; color: var(--fg-muted);">Cargando…</div>
+            </div>
+
+            <!-- Save bar: solo aparece cuando hay cambios sin guardar. Si el
+                 usuario no tiene MOD, los checkboxes están deshabilitados por
+                 lo que no debería poder generar draft, pero dejamos disabled
+                 en Guardar por defensa adicional. -->
+            <footer class="save-bar" id="cc-savebar" hidden>
+                <div class="save-bar__msg">
+                    {% icon "info" size=14 %}
+                    Cambios sin guardar
+                    <span class="save-bar__count" id="cc-savebar-count"></span>
+                </div>
+                <div class="save-bar__actions">
+                    <button type="button" class="btn btn--ghost btn--sm" id="cc-btn-cancelar">Cancelar</button>
+                    <button type="button" class="btn btn--primary btn--sm" id="cc-btn-guardar"
+                            title="{% if 'MOD' in privilegios %}Guardar cambios{% else %}Requiere privilegio MOD{% endif %}"
+                            {% if "MOD" not in privilegios %}disabled{% endif %}>
+                        <span class="btn__icon">{% icon "check" size=14 %}</span>
+                        <span>Guardar cambios</span>
+                    </button>
+                </div>
+            </footer>
+        </div>
+    </section>
+</section>
+
+<!-- Modal: asignar usuario -->
+<dialog class="modal modal--lg" id="cc-assign-user-modal">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Asignar usuario a la responsabilidad</h2>
+        <p class="modal__body">
+            Solo se muestran usuarios activos del sistema que aún no están asignados a <b>{{ responsabilidad.nombre }}</b>.
+            El usuario se asignará sin privilegios; los configurarás después.
+        </p>
+        <div style="position: relative; margin-bottom: 12px;">
+            <span class="input-icon" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--fg-subtle);">{% icon "search" size=14 %}</span>
+            <input type="text" class="input" id="cc-assign-search" style="padding-left: 32px;"
+                placeholder="Buscar por nombre, usuario o correo…" autocomplete="off">
+        </div>
+        <div id="cc-assign-list" style="max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md);"></div>
+        <div class="form-global-error" id="cc-assign-error" hidden></div>
+        <div class="modal__actions">
+            <button type="submit" class="btn btn--ghost" value="cancel" formnovalidate>Cancelar</button>
+            <button type="button" class="btn btn--primary" id="cc-assign-confirm" disabled>Asignar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: copiar de otro usuario -->
+<dialog class="modal" id="cc-copy-modal">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Copiar privilegios de otro usuario</h2>
+        <p class="modal__body">
+            Se <b>reemplazarán</b> por completo los privilegios actuales del usuario seleccionado por los del que elijas.
+            Solo aparecen usuarios de <b>{{ responsabilidad.nombre }}</b> porque comparten los mismos programas.
+        </p>
+        <div id="cc-copy-list" style="max-height: 320px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-md);"></div>
+        <div class="form-global-error" id="cc-copy-error" hidden></div>
+        <div class="modal__actions">
+            <button type="submit" class="btn btn--ghost" value="cancel" formnovalidate>Cancelar</button>
+            <button type="button" class="btn btn--primary" id="cc-copy-confirm" disabled>Copiar privilegios</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: confirmar remover usuario -->
+<dialog class="modal" id="cc-confirm-remove-user">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Remover usuario de la responsabilidad</h2>
+        <p class="modal__body" id="cc-confirm-remove-user-text">¿Confirmas?</p>
+        <div class="modal__actions">
+            <button type="submit" class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="cc-confirm-remove-user-btn">Remover</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal: descartar cambios al cambiar de usuario -->
+<dialog class="modal" id="cc-discard-modal">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Descartar cambios sin guardar</h2>
+        <p class="modal__body" id="cc-discard-text">Tienes cambios sin guardar. Si cambias de usuario ahora, los perderás.</p>
+        <div class="modal__actions">
+            <button type="submit" class="btn btn--ghost" value="cancel">Seguir editando</button>
+            <button class="btn btn--primary" value="confirm" id="cc-discard-btn">Descartar y cambiar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/responsabilidad_centro_comando.js' %}"></script>
+{% endblock %}

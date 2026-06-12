@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Privilegios · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Privilegios" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Catálogo de privilegios del sistema (CONS, ALTA, MOD, DEL, EXP, IMP, AUTORIZAR, etc.)</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="pr-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Privilegios' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="pr-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nuevo privilegio{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nuevo</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="pr-incluir-inactivos">
+                <span>Incluir inactivos</span>
+            </label>
+            <button type="button" class="btn-icon" id="pr-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="pr-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="pr-counter">Registros: <strong id="pr-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel para alta y edición -->
+<div class="slide-panel-backdrop" id="pr-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--sm" id="pr-panel" role="dialog" aria-modal="true" aria-labelledby="pr-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Privilegios' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="pr-panel-title">Nuevo - Privilegios</h2>
+            <p class="slide-panel__subtitle" id="pr-panel-subtitle"></p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="pr-panel-delete"
+                    aria-label="Eliminar registro"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="pr-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body">
+        <form id="pr-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <label class="form-label" for="pr-panel-clave">Clave <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="pr-panel-clave"
+                    name="clave"
+                    class="input"
+                    maxlength="{{ campos_meta.clave.max_length|default:12 }}"
+                    minlength="3"
+                    required
+                    autocomplete="off"
+                >
+                {% if campos_meta.clave.help_text %}
+                <div class="form-help">{{ campos_meta.clave.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="pr-panel-clave-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="pr-panel-nombre">Nombre <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="pr-panel-nombre"
+                    name="nombre"
+                    class="input"
+                    maxlength="{{ campos_meta.nombre.max_length|default:45 }}"
+                    required
+                >
+                {% if campos_meta.nombre.help_text %}
+                <div class="form-help">{{ campos_meta.nombre.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="pr-panel-nombre-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="pr-panel-orden">Orden</label>
+                <input
+                    type="text"
+                    id="pr-panel-orden"
+                    name="orden"
+                    class="input"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,5}"
+                    maxlength="5"
+                    autocomplete="off"
+                    placeholder="0"
+                >
+                <div class="form-help">Posición de aparición dentro del grupo. Menor número aparece primero.</div>
+                <div class="form-error" id="pr-panel-orden-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="pr-panel-base" name="base">
+                    <span>Base</span>
+                </label>
+                {% if campos_meta.base.help_text %}
+                <div class="form-help">{{ campos_meta.base.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="pr-panel-activo" name="activo" checked>
+                    <span>Activo</span>
+                </label>
+                {% if campos_meta.activo.help_text %}
+                <div class="form-help">{{ campos_meta.activo.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-global-error" id="pr-panel-global-error" hidden></div>
+        </form>
+    </div>
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="pr-panel-cancel">Cancelar</button>
+            <button type="submit" form="pr-panel-form" class="btn btn--primary" id="pr-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<dialog class="modal" id="pr-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar privilegio</h2>
+        <p class="modal__body" id="pr-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="pr-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/privilegios_list.js' %}"></script>
+{% endblock %}

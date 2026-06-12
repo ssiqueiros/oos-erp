@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Usuarios · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Usuarios" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Administra cuentas, tipos y accesos al sistema</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="usr-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Usuarios' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="usr-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nuevo usuario{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nuevo</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="usr-incluir-inactivos">
+                <span>Incluir inactivos</span>
+            </label>
+            <button type="button" class="btn-icon" id="usr-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="usr-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="usr-counter">Registros: <strong id="usr-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel: slideover de 2 tabs (Datos Personales / Acceso) -->
+<div class="slide-panel-backdrop" id="usr-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--md" id="usr-panel" role="dialog" aria-modal="true" aria-labelledby="usr-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Usuarios' }}"
+       data-email-domains="{{ email_domains_csv }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="usr-panel-title">Nuevo usuario</h2>
+            <p class="slide-panel__subtitle" id="usr-panel-subtitle">Crea una cuenta de OOS Sistemas</p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="usr-panel-delete"
+                    aria-label="Inactivar usuario"
+                    title="{% if 'DEL' in privilegios %}Inactivar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="usr-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Secciones del usuario">
+        <button type="button" class="tab tab--active" id="usr-tab-datos" role="tab" aria-selected="true" data-tab="datos">
+            Datos personales
+        </button>
+        <button type="button" class="tab" id="usr-tab-acceso" role="tab" aria-selected="false" data-tab="acceso">
+            Acceso
+        </button>
+    </nav>
+
+    <div class="slide-panel__body">
+        <form id="usr-panel-form" data-pk="" novalidate enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- ===== TAB DATOS PERSONALES ===== -->
+            <section class="tab-panel tab-panel--active" id="usr-panel-datos" role="tabpanel" aria-labelledby="usr-tab-datos">
+                <div class="user-photo-row" id="usr-photo-row">
+                    <div class="user-photo">
+                        <div class="user-photo__preview" id="usr-photo-preview" aria-hidden="true">
+                            <span class="user-photo__initials" id="usr-photo-initials">?</span>
+                        </div>
+                    </div>
+                    <div class="user-photo__actions">
+                        <label for="usr-panel-foto" class="btn btn--secondary btn--sm">
+                            <span class="btn__icon">{% icon "upload" size=14 %}</span>
+                            <span>Cambiar foto</span>
+                        </label>
+                        <input type="file" id="usr-panel-foto" name="foto" accept="image/jpeg,image/png" hidden>
+                        <button type="button" class="btn btn--ghost btn--sm" id="usr-photo-remove" hidden>
+                            <span>Quitar</span>
+                        </button>
+                        <p class="form-help">JPG o PNG. Máximo 2&nbsp;MB, mínimo 200×200&nbsp;px.</p>
+                        <div class="form-error" id="usr-panel-foto-error" hidden></div>
+                    </div>
+                </div>
+
+                <div class="form-grid form-grid--2">
+                    <div class="form-row">
+                        <label class="form-label" for="usr-panel-first_name">Nombre(s) <span class="form-required" aria-hidden="true">*</span></label>
+                        <input type="text" id="usr-panel-first_name" name="first_name" class="input" maxlength="150" required autocomplete="off">
+                        <div class="form-error" id="usr-panel-first_name-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="usr-panel-last_name">Apellidos <span class="form-required" aria-hidden="true">*</span></label>
+                        <input type="text" id="usr-panel-last_name" name="last_name" class="input" maxlength="150" required autocomplete="off">
+                        <div class="form-error" id="usr-panel-last_name-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="usr-panel-email">Correo corporativo <span class="form-required" aria-hidden="true">*</span></label>
+                        <div class="input-with-icon">
+                            <span class="input-icon">{% icon "mail" size=14 %}</span>
+                            <input type="email" id="usr-panel-email" name="email" class="input input--with-icon" placeholder="usuario{% if email_domains_allowed %}@{{ email_domains_allowed.0 }}{% endif %}" required autocomplete="off">
+                        </div>
+                        <div class="form-help">Dominios permitidos: <strong>{{ email_domains_display }}</strong></div>
+                        <div class="form-error" id="usr-panel-email-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="usr-panel-celular">Celular</label>
+                        <div class="input-with-icon">
+                            <span class="input-icon">{% icon "phone" size=14 %}</span>
+                            <input type="tel" id="usr-panel-celular" name="celular" class="input input--with-icon" placeholder="+52 81 1234 5678" maxlength="20" autocomplete="off">
+                        </div>
+                        <div class="form-error" id="usr-panel-celular-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="usr-panel-tipo_usuario">Tipo de usuario <span class="form-required" aria-hidden="true">*</span></label>
+                        <select id="usr-panel-tipo_usuario" name="tipo_usuario" class="input" required>
+                            <option value="">Selecciona un tipo…</option>
+                            {% for t in tipos_usuario %}
+                                <option value="{{ t.id }}" data-color="{{ t.color }}">{{ t.clave }} — {{ t.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-error" id="usr-panel-tipo_usuario-error" hidden></div>
+                    </div>
+
+                    <div class="form-row">
+                        <label class="form-label" for="usr-panel-clave_empleado">Clave de empleado</label>
+                        <input type="text" id="usr-panel-clave_empleado" name="clave_empleado" class="input mono" maxlength="10" placeholder="Ej. E001245" autocomplete="off">
+                        <div class="form-error" id="usr-panel-clave_empleado-error" hidden></div>
+                    </div>
+                </div>
+
+                <div class="form-meta" id="usr-panel-meta" hidden>
+                    <div class="form-meta__item">
+                        <span class="form-meta__label">Alta:</span>
+                        <span class="form-meta__value mono" id="usr-meta-alta">—</span>
+                    </div>
+                    <div class="form-meta__item">
+                        <span class="form-meta__label">Última conexión:</span>
+                        <span class="form-meta__value mono" id="usr-meta-last-login">—</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ===== TAB ACCESO ===== -->
+            <section class="tab-panel" id="usr-panel-acceso" role="tabpanel" aria-labelledby="usr-tab-acceso" hidden>
+                <div class="form-row">
+                    <label class="form-label" for="usr-panel-username">Usuario (login) <span class="form-required" aria-hidden="true">*</span></label>
+                    <div class="input-with-icon">
+                        <span class="input-icon">{% icon "user" size=14 %}</span>
+                        <input type="text" id="usr-panel-username" name="username" class="input input--with-icon mono" minlength="3" maxlength="150" required autocomplete="off">
+                    </div>
+                    <div class="form-help">3–150 caracteres. Letras minúsculas, números, punto, guion y guion bajo.</div>
+                    <div class="form-error" id="usr-panel-username-error" hidden></div>
+                </div>
+
+                <hr class="divider">
+
+                <div class="section-head">
+                    <h3 class="section-head__title">Estatus de la cuenta</h3>
+                    <span class="estado-badge" id="usr-estado-badge" hidden></span>
+                </div>
+
+                <!-- State card: contenido dinámico por estado -->
+                <div class="access-state" id="usr-access-state">
+                    <span class="access-state__icon access-state__icon--pending">{% icon "mail" size=18 %}</span>
+                    <div class="access-state__body">
+                        <div class="access-state__title" id="usr-access-title">Pendiente de activación al guardar</div>
+                        <div class="access-state__sub" id="usr-access-sub">
+                            Se enviará un correo de activación al usuario para que establezca su contraseña.
+                        </div>
+                        <div class="access-state__actions" id="usr-access-actions"></div>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <div class="section-head">
+                    <h3 class="section-head__title">Seguridad adicional</h3>
+                </div>
+
+                <div class="security-card">
+                    <span class="security-card__icon">{% icon "shield" size=16 %}</span>
+                    <div class="security-card__body">
+                        <div class="security-card__title">Autenticación de 2 factores</div>
+                        <div class="security-card__sub" id="usr-2fa-sub">
+                            El usuario configurará su segundo factor en su próximo inicio de sesión.
+                        </div>
+                        <div class="security-card__actions" id="usr-2fa-actions"></div>
+                    </div>
+                    <span class="estado-badge" id="usr-2fa-badge">Sin configurar</span>
+                </div>
+            </section>
+
+            <div class="form-global-error" id="usr-panel-global-error" hidden></div>
+        </form>
+    </div>
+
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="usr-panel-cancel">Cancelar</button>
+            <button type="submit" form="usr-panel-form" class="btn btn--primary" id="usr-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<!-- Modal con motivo (Inactivar / Resetear 2FA / Cancelar invitación) -->
+<dialog class="modal" id="usr-motivo-modal">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title" id="usr-motivo-title">Confirmar acción</h2>
+        <p class="modal__body" id="usr-motivo-text">Describe brevemente el motivo de esta acción.</p>
+        <div class="form-row">
+            <label class="form-label" for="usr-motivo-input">Motivo <span class="form-required" aria-hidden="true">*</span></label>
+            <textarea id="usr-motivo-input" class="input" rows="3" maxlength="240" required></textarea>
+            <div class="form-error" id="usr-motivo-error" hidden></div>
+        </div>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel" formnovalidate>Cancelar</button>
+            <button class="btn btn--primary" value="confirm" id="usr-motivo-btn">Confirmar</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Modal informativo (Reenviar link / Restablecer contraseña / Reactivar) -->
+<dialog class="modal" id="usr-info-modal">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title" id="usr-info-title">Confirmar</h2>
+        <p class="modal__body" id="usr-info-text">¿Confirmas esta acción?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--primary" value="confirm" id="usr-info-btn">Confirmar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/accounts/usuarios_list.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Bitácora de acceso · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Bitácora de acceso" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Auditoría read-only de eventos de autenticación (login, logout, MFA, password reset).</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="ba-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Bitácora de acceso' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__group">
+            <input type="date" id="ba-fecha-desde" class="input" title="Desde" aria-label="Desde">
+            <span aria-hidden="true" class="u-text-mute">–</span>
+            <input type="date" id="ba-fecha-hasta" class="input" title="Hasta" aria-label="Hasta">
+            <select id="ba-tipo" class="input" title="Tipo" aria-label="Tipo">
+                <option value="">Todos los tipos</option>
+                {% for t in tipos_acceso %}
+                <option value="{{ t.value }}">{{ t.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="toolbar__filters">
+            <button type="button" class="btn-icon" id="ba-limpiar" title="Limpiar filtros" aria-label="Limpiar filtros">
+                {% icon "x" size=14 %}
+            </button>
+            <button type="button" class="btn-icon" id="ba-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="ba-grid" class="oos-grid"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter">Registros: <strong id="ba-counter">—</strong></span>
+        <span class="grid-counter grid-counter--note" id="ba-limite" hidden>
+            {% icon "warning" size=12 %} Se muestran los primeros 50,000. Refina los filtros para ver el resto.
+        </span>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/bitacora_acceso_list.js' %}"></script>
+{% endblock %}

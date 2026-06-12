@@ -1,0 +1,44 @@
+{% load static oos_icons %}
+<!doctype html>
+<html lang="es-MX" data-theme="light" data-density="default">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}OOS Sistemas{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'smart-ui/source/styles/smart.default.css' %}">
+    <link rel="stylesheet" href="{% static 'smart-ui/source/styles/smart.utilities.css' %}">
+
+    <link rel="stylesheet" href="{% static 'css/oos-theme.css' %}">
+    <link rel="stylesheet" href="{% static 'css/oos-components.css' %}">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app" id="app-shell">
+        {% include "partials/sidebar.html" %}
+
+        <main class="main">
+            {% include "partials/topbar.html" %}
+
+            <div class="content">
+                <div class="content__inner">
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+        </main>
+
+        {% include "partials/tweaks_panel.html" %}
+    </div>
+
+    <script src="{% static 'js/vendor/jszip.min.js' %}"></script>
+    <script src="{% static 'smart-ui/source/modules/smart.elements.js' %}" defer></script>
+    <script type="module" src="{% static 'js/shell.js' %}"></script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

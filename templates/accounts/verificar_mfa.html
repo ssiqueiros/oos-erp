@@ -1,0 +1,204 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block title %}Verificación en dos pasos · OOS Sistemas{% endblock %}
+
+{% block content %}
+<style>
+    .mfa-step { font-size: 11.5px; color: var(--fg-muted); letter-spacing: 0.06em;
+                text-transform: uppercase; font-weight: 500; margin-bottom: 16px; }
+    .mfa-title { margin: 0 0 4px 0; }
+    .mfa-sub { color: var(--fg-muted); font-size: 13px; line-height: 1.5; margin: 0 0 16px 0; }
+
+    .mfa-user {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px;
+        background: var(--bg-app);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        margin-bottom: 16px;
+    }
+    .mfa-user__avatar {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: var(--oos-primary); color: #fff;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 13px; font-weight: 600;
+        flex-shrink: 0;
+    }
+    .mfa-user__nombre { font-size: 13px; font-weight: 500; color: var(--fg-strong); }
+    .mfa-user__email  { font-size: 12px; color: var(--fg-muted);
+                        font-family: var(--font-mono), Menlo, monospace; }
+
+    .mfa-methods { display: flex; gap: 6px; margin-bottom: 14px; }
+    .mfa-method  {
+        flex: 1;
+        padding: 8px 6px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        font-size: 12px; color: var(--fg);
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 120ms, color 120ms;
+    }
+    .mfa-method:hover { color: var(--oos-primary); }
+    .mfa-method.is-active {
+        border-color: var(--oos-primary);
+        color: var(--oos-primary);
+        font-weight: 500;
+    }
+
+    .mfa-panel { margin-bottom: 14px; }
+    .mfa-panel__label { font-size: 12.5px; color: var(--fg); margin-bottom: 8px; line-height: 1.45; }
+    .mfa-panel__hint  { font-size: 12px; color: var(--fg-muted); margin-top: 8px; line-height: 1.45; }
+
+    .mfa-otp {
+        font-family: var(--font-mono), Menlo, monospace;
+        font-size: 22px;
+        letter-spacing: 12px;
+        text-align: center;
+        padding: 12px;
+        width: 100%;
+        max-width: 220px;
+        margin: 0 auto;
+        display: block;
+        box-sizing: border-box;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-md);
+        background: var(--bg-elevated);
+        color: var(--fg-strong);
+    }
+    .mfa-otp:focus {
+        outline: none;
+        border-color: var(--oos-primary);
+    }
+    .mfa-backup {
+        font-family: var(--font-mono), Menlo, monospace;
+        letter-spacing: 0.08em;
+    }
+
+    .mfa-error {
+        border: 1px solid var(--status-danger);
+        color: var(--status-danger);
+        border-radius: var(--r-md);
+        padding: 10px 12px;
+        font-size: 12.5px;
+        margin-bottom: 14px;
+        line-height: 1.4;
+    }
+    .mfa-info {
+        background: var(--bg-app);
+        border: 1px solid var(--border);
+        color: var(--fg);
+        border-radius: var(--r-md);
+        padding: 10px 12px;
+        font-size: 12.5px;
+        margin-bottom: 14px;
+        line-height: 1.4;
+    }
+
+    .mfa-resend {
+        background: none;
+        border: none;
+        padding: 0;
+        color: var(--oos-primary);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        text-decoration: underline;
+    }
+    .mfa-resend[disabled] { color: var(--fg-muted); cursor: not-allowed; text-decoration: none; }
+</style>
+
+<div class="mfa-step">Acceso seguro · Paso 2 de 2</div>
+
+<h1 class="auth-title mfa-title">Verificación en dos pasos</h1>
+<p class="mfa-sub">Confirmamos que eres tú antes de continuar.</p>
+
+<div class="mfa-user">
+    <span class="mfa-user__avatar">{{ usuario.first_name|first|default:usuario.username|first|upper }}</span>
+    <div style="flex: 1; min-width: 0;">
+        <div class="mfa-user__nombre">{{ usuario.get_full_name|default:usuario.username }}</div>
+        <div class="mfa-user__email">{{ usuario.email|default:usuario.username }}</div>
+    </div>
+</div>
+
+{% if error %}<div class="mfa-error" role="alert">{{ error }}</div>{% endif %}
+{% if info %}<div class="mfa-info">{{ info }}</div>{% endif %}
+
+<form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="metodo" id="mfa-metodo" value="{{ metodo_activo }}">
+
+    <div class="mfa-methods" role="tablist" aria-label="Método de verificación">
+        {% for m in metodos %}
+            <button type="button" class="mfa-method {% if m.clave == metodo_activo %}is-active{% endif %}"
+                    data-metodo="{{ m.clave }}"
+                    role="tab" aria-selected="{% if m.clave == metodo_activo %}true{% else %}false{% endif %}"
+                    title="{{ m.descripcion }}">
+                {{ m.label }}
+            </button>
+        {% endfor %}
+    </div>
+
+    <div class="mfa-panel">
+        {% if metodo_activo == "app" %}
+            <div class="mfa-panel__label">
+                Ingresa el código de 6 dígitos de tu app autenticadora.
+            </div>
+            <input class="mfa-otp" type="text" name="codigo" inputmode="numeric" pattern="[0-9]*"
+                   maxlength="6" autocomplete="one-time-code" autofocus required
+                   placeholder="••••••">
+            <div class="mfa-panel__hint">
+                Usa Microsoft Authenticator o Google Authenticator. El código cambia cada 30 segundos.
+            </div>
+        {% elif metodo_activo == "email" %}
+            <div class="mfa-panel__label">
+                Te enviamos un código de 6 dígitos a <strong>{{ usuario.email }}</strong>.
+            </div>
+            <input class="mfa-otp" type="text" name="codigo" inputmode="numeric" pattern="[0-9]*"
+                   maxlength="6" autocomplete="one-time-code" autofocus required
+                   placeholder="••••••">
+            <div class="mfa-panel__hint">
+                Revisa tu bandeja de entrada. El código expira en unos minutos.
+                {% if cooldown_email > 0 %}
+                    Puedes reenviarlo en <strong>{{ cooldown_email }}s</strong>.
+                {% else %}
+                    <button type="submit" name="accion" value="reenviar" class="mfa-resend">Reenviar código</button>
+                {% endif %}
+            </div>
+        {% elif metodo_activo == "backup" %}
+            <div class="mfa-panel__label">
+                Ingresa uno de tus códigos de respaldo de un solo uso.
+            </div>
+            <input class="mfa-otp mfa-backup" type="text" name="codigo"
+                   maxlength="20" autocomplete="off" autofocus required
+                   placeholder="xxxx-xxxx" style="letter-spacing: 0.08em; font-size: 18px;">
+            <div class="mfa-panel__hint">
+                Te quedan <strong>{{ codigos_backup_restantes }}</strong> códigos. Cada uno se puede usar una sola vez.
+            </div>
+        {% else %}
+            <div class="mfa-panel__label">No hay métodos de verificación disponibles. Contacta al administrador.</div>
+        {% endif %}
+    </div>
+
+    <button class="auth-btn" type="submit" name="accion" value="verificar">Verificar y entrar</button>
+</form>
+
+<div class="auth-foot" style="font-size: 11.5px;">
+    ¿Perdiste el acceso a tu segundo factor?
+    Contacta a tu administrador para que lo resetee desde Usuarios.
+</div>
+
+<script>
+    document.querySelectorAll(".mfa-method").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var metodo = btn.dataset.metodo;
+            var form = btn.closest("form");
+            document.getElementById("mfa-metodo").value = metodo;
+            // Recargar la pantalla con el método cambiado para que el panel
+            // muestre el input correcto y, si aplica, envíe el OTP por correo.
+            window.location.href = "{% url 'accounts:verificar_mfa' %}?metodo=" + metodo;
+        });
+    });
+</script>
+{% endblock %}

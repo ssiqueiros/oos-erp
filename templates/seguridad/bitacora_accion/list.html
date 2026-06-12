@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Bitácora de acción · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Bitácora de acción" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Auditoría read-only de acciones operativas con diff de datos antes/después.</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="bn-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Bitácora de acción' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__group">
+            <input type="date" id="bn-fecha-desde" class="input" title="Desde" aria-label="Desde">
+            <span aria-hidden="true" class="u-text-mute">–</span>
+            <input type="date" id="bn-fecha-hasta" class="input" title="Hasta" aria-label="Hasta">
+            <select id="bn-accion" class="input" title="Acción" aria-label="Acción">
+                <option value="">Todas las acciones</option>
+                {% for a in acciones %}
+                <option value="{{ a.value }}">{{ a.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="toolbar__filters">
+            <button type="button" class="btn-icon" id="bn-limpiar" title="Limpiar filtros" aria-label="Limpiar filtros">
+                {% icon "x" size=14 %}
+            </button>
+            <button type="button" class="btn-icon" id="bn-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="bn-grid" class="oos-grid"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter">Registros: <strong id="bn-counter">—</strong></span>
+        <span class="grid-counter grid-counter--note" id="bn-limite" hidden>
+            {% icon "warning" size=12 %} Se muestran los primeros 50,000. Refina los filtros para ver el resto.
+        </span>
+    </div>
+</section>
+
+<!-- Slide panel con detalle + diff JSON -->
+<div class="slide-panel-backdrop" id="bn-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--md" id="bn-panel" role="dialog" aria-modal="true" aria-labelledby="bn-panel-title" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="bn-panel-title">Detalle de la acción</h2>
+            <p class="slide-panel__subtitle" id="bn-panel-subtitle"></p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon" id="bn-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body" id="bn-panel-body">
+        <div class="skeleton-block" id="bn-panel-skeleton" hidden>Cargando…</div>
+        <div id="bn-panel-content" hidden>
+            <dl class="kv-grid">
+                <dt>Fecha y hora</dt><dd id="bn-d-fecha" class="u-mono">—</dd>
+                <dt>Usuario</dt><dd id="bn-d-usuario">—</dd>
+                <dt>Acción</dt><dd id="bn-d-accion">—</dd>
+                <dt>Programa</dt><dd id="bn-d-programa">—</dd>
+                <dt>Subprograma</dt><dd id="bn-d-subprograma">—</dd>
+                <dt>Privilegio</dt><dd id="bn-d-privilegio">—</dd>
+                <dt>Tabla afectada</dt><dd id="bn-d-tabla" class="u-mono">—</dd>
+                <dt>Registro ID</dt><dd id="bn-d-registro" class="u-mono">—</dd>
+                <dt>IP</dt><dd id="bn-d-ip" class="u-mono">—</dd>
+                <dt>Session</dt><dd id="bn-d-session" class="u-mono">—</dd>
+                <dt>Descripción</dt><dd id="bn-d-descripcion">—</dd>
+            </dl>
+            <div class="diff-section" id="bn-d-diff">
+                <h3 class="diff-section__title">Cambios en los datos</h3>
+                <div id="bn-d-diff-body"></div>
+            </div>
+        </div>
+    </div>
+</aside>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/bitacora_accion_list.js' %}"></script>
+{% endblock %}

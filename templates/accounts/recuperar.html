@@ -1,0 +1,89 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block title %}Recuperar contraseña · OOS Sistemas{% endblock %}
+
+{% block content %}
+<style>
+    .recuperar-sub { color: var(--fg-muted); font-size: 13px; line-height: 1.5; margin: 0 0 20px; }
+    .recuperar-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--fg-muted);
+        text-decoration: none;
+        margin-top: 12px;
+    }
+    .recuperar-back:hover { color: var(--oos-primary); }
+    .recuperar-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px;
+        background: var(--bg-app);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        margin: 16px 0;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--fg);
+    }
+    .recuperar-info__icon { color: var(--fg-muted); flex-shrink: 0; margin-top: 2px; }
+</style>
+
+{% if not enviado %}
+    <h1 class="auth-title">Recuperar contraseña</h1>
+    <p class="recuperar-sub">
+        Ingresa tu usuario o correo y te enviaremos un link a tu correo corporativo
+        para que establezcas una nueva contraseña.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="auth-form-group">
+            <label class="auth-label" for="id_usuario_o_correo">Usuario o correo</label>
+            <input class="auth-input" type="text" name="usuario_o_correo" id="id_usuario_o_correo"
+                   autocomplete="username" autofocus required
+                   placeholder="usuario.corporativo"
+                   value="{{ form.usuario_o_correo.value|default:'' }}">
+            {% for err in form.usuario_o_correo.errors %}<div class="auth-error">{{ err }}</div>{% endfor %}
+        </div>
+        <button class="auth-btn" type="submit">Enviar link de recuperación</button>
+    </form>
+
+    <div style="text-align: center;">
+        <a class="recuperar-back" href="{{ login_url }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+            Volver al inicio de sesión
+        </a>
+    </div>
+{% else %}
+    <h1 class="auth-title">Revisa tu correo</h1>
+    <p class="recuperar-sub">
+        Si la cuenta existe, te enviamos un link al correo registrado en la plataforma.
+        Sigue las instrucciones para establecer una nueva contraseña.
+    </p>
+
+    <div class="recuperar-info">
+        <svg class="recuperar-info__icon" width="18" height="18" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+             stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 16v-4"/>
+            <path d="M12 8h.01"/>
+        </svg>
+        <div>
+            <strong>¿No te llegó?</strong><br>
+            Revisa tu carpeta de spam o solicítalo de nuevo en unos minutos.
+            El link expira en 1 hora.
+        </div>
+    </div>
+
+    <a class="auth-btn" href="{{ login_url }}" style="display: block; text-align: center; text-decoration: none;">
+        Volver al inicio de sesión
+    </a>
+{% endif %}
+{% endblock %}

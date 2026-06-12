@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Responsabilidades · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Responsabilidades" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Módulos del sistema. Cada responsabilidad agrupa los menús, programas y usuarios que pueden acceder.</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="rs-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Responsabilidades' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="rs-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nueva responsabilidad{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nuevo</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="rs-incluir-inactivos">
+                <span>Incluir inactivos</span>
+            </label>
+            <button type="button" class="btn-icon" id="rs-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="rs-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="rs-counter">Registros: <strong id="rs-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel para alta y edición de datos básicos -->
+<div class="slide-panel-backdrop" id="rs-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--md" id="rs-panel" role="dialog" aria-modal="true" aria-labelledby="rs-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Responsabilidades' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="rs-panel-title">Nuevo - Responsabilidades</h2>
+            <p class="slide-panel__subtitle" id="rs-panel-subtitle">Crea un módulo para agrupar menús, programas y usuarios.</p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="rs-panel-delete"
+                    aria-label="Eliminar responsabilidad"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="rs-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body">
+        <form id="rs-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <label class="form-label" for="rs-panel-nombre">Nombre <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="rs-panel-nombre"
+                    name="nombre"
+                    class="input"
+                    maxlength="{{ campos_meta.nombre.max_length|default:30 }}"
+                    minlength="3"
+                    required
+                    autocomplete="off"
+                    placeholder="Ej. Compras, Tesorería…"
+                >
+                <div class="form-help">Nombre que aparecerá en el sidebar.</div>
+                <div class="form-error" id="rs-panel-nombre-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="rs-panel-descripcion">Descripción</label>
+                <textarea
+                    id="rs-panel-descripcion"
+                    name="descripcion"
+                    class="input"
+                    rows="3"
+                    placeholder="Breve descripción del módulo (opcional)."
+                ></textarea>
+                <div class="form-error" id="rs-panel-descripcion-error" hidden></div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row">
+                    <label class="form-label" for="rs-panel-orden">Orden <span class="form-required" aria-hidden="true">*</span></label>
+                    <input
+                        type="text"
+                        id="rs-panel-orden"
+                        name="orden"
+                        class="input"
+                        inputmode="numeric"
+                        pattern="[0-9]{1,2}"
+                        maxlength="2"
+                        required
+                        autocomplete="off"
+                        placeholder="10"
+                    >
+                    <div class="form-help">Menor número aparece primero (1-99).</div>
+                    <div class="form-error" id="rs-panel-orden-error" hidden></div>
+                </div>
+
+                <div class="form-row">
+                    <label class="form-label">Icono</label>
+                    <input type="hidden" id="rs-panel-icono" name="icono" value="">
+                    <div class="icon-picker" id="rs-panel-icono-picker" role="radiogroup" aria-label="Icono">
+                        <button type="button" class="icon-picker__item" data-icon="shield" title="shield" aria-label="shield">{% icon "shield" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="settings" title="settings" aria-label="settings">{% icon "settings" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="folder" title="folder" aria-label="folder">{% icon "folder" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="warehouse" title="warehouse" aria-label="warehouse">{% icon "warehouse" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="truck" title="truck" aria-label="truck">{% icon "truck" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="chart" title="chart" aria-label="chart">{% icon "chart" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="user" title="user" aria-label="user">{% icon "user" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="key" title="key" aria-label="key">{% icon "key" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="cube" title="cube" aria-label="cube">{% icon "cube" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="package" title="package" aria-label="package">{% icon "package" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="tag" title="tag" aria-label="tag">{% icon "tag" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="sliders" title="sliders" aria-label="sliders">{% icon "sliders" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="shieldCheck" title="shieldCheck" aria-label="shieldCheck">{% icon "shieldCheck" size=18 %}</button>
+                        <button type="button" class="icon-picker__item" data-icon="dashboard" title="dashboard" aria-label="dashboard">{% icon "dashboard" size=18 %}</button>
+                    </div>
+                    <div class="form-help">Icono que acompaña al nombre en el sidebar.</div>
+                    <div class="form-error" id="rs-panel-icono-error" hidden></div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="rs-panel-activo" name="activo" checked>
+                    <span>Activa</span>
+                </label>
+                <div class="form-help">Si está inactiva, no aparece en el sidebar de los usuarios.</div>
+            </div>
+
+            <div class="form-global-error" id="rs-panel-global-error" hidden></div>
+        </form>
+    </div>
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="rs-panel-cancel">Cancelar</button>
+            <button type="submit" form="rs-panel-form" class="btn btn--primary" id="rs-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<dialog class="modal" id="rs-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar responsabilidad</h2>
+        <p class="modal__body" id="rs-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="rs-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/responsabilidades_list.js' %}"></script>
+{% endblock %}

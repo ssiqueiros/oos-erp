@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Tipos de usuario · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Tipos de usuario" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Catálogo de tipos de usuario con políticas de password y 2FA por tipo</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="tu-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Tipos de usuario' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="tu-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nuevo tipo de usuario{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nuevo</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="tu-incluir-inactivos">
+                <span>Incluir inactivos</span>
+            </label>
+            <button type="button" class="btn-icon" id="tu-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="tu-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="tu-counter">Registros: <strong id="tu-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel para alta y edición -->
+<div class="slide-panel-backdrop" id="tu-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--sm" id="tu-panel" role="dialog" aria-modal="true" aria-labelledby="tu-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Tipos de usuario' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="tu-panel-title">Nuevo - Tipos de usuario</h2>
+            <p class="slide-panel__subtitle" id="tu-panel-subtitle"></p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="tu-panel-delete"
+                    aria-label="Eliminar registro"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="tu-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body">
+        <form id="tu-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <label class="form-label" for="tu-panel-clave">Clave <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="tu-panel-clave"
+                    name="clave"
+                    class="input"
+                    maxlength="{{ campos_meta.clave.max_length|default:20 }}"
+                    minlength="3"
+                    required
+                    autocomplete="off"
+                >
+                {% if campos_meta.clave.help_text %}
+                <div class="form-help">{{ campos_meta.clave.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="tu-panel-clave-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="tu-panel-nombre">Nombre <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="tu-panel-nombre"
+                    name="nombre"
+                    class="input"
+                    maxlength="{{ campos_meta.nombre.max_length|default:80 }}"
+                    required
+                >
+                {% if campos_meta.nombre.help_text %}
+                <div class="form-help">{{ campos_meta.nombre.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="tu-panel-nombre-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="tu-panel-color">Color <span class="form-required" aria-hidden="true">*</span></label>
+                <select id="tu-panel-color" name="color" class="input" required>
+                    <option value="success">Verde</option>
+                    <option value="warning">Ámbar</option>
+                    <option value="danger">Rojo</option>
+                    <option value="info">Azul</option>
+                    <option value="neutral" selected>Gris</option>
+                </select>
+                {% if campos_meta.color.help_text %}
+                <div class="form-help">{{ campos_meta.color.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="tu-panel-color-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="tu-panel-dias_caducidad_password">Días de caducidad del password</label>
+                <input
+                    type="text"
+                    id="tu-panel-dias_caducidad_password"
+                    name="dias_caducidad_password"
+                    class="input"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,3}"
+                    maxlength="3"
+                    autocomplete="off"
+                    placeholder="Vacío = nunca caduca"
+                >
+                {% if campos_meta.dias_caducidad_password.help_text %}
+                <div class="form-help">{{ campos_meta.dias_caducidad_password.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="tu-panel-dias_caducidad_password-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="tu-panel-dias_aviso_caducidad">Días de aviso previo a la caducidad</label>
+                <input
+                    type="text"
+                    id="tu-panel-dias_aviso_caducidad"
+                    name="dias_aviso_caducidad"
+                    class="input"
+                    inputmode="numeric"
+                    pattern="[0-9]{1,3}"
+                    maxlength="3"
+                    autocomplete="off"
+                    placeholder="Vacío = sin aviso"
+                >
+                {% if campos_meta.dias_aviso_caducidad.help_text %}
+                <div class="form-help">{{ campos_meta.dias_aviso_caducidad.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="tu-panel-dias_aviso_caducidad-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="tu-panel-requiere_mfa" name="requiere_mfa">
+                    <span>Requiere 2FA</span>
+                </label>
+                {% if campos_meta.requiere_mfa.help_text %}
+                <div class="form-help">{{ campos_meta.requiere_mfa.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="tu-panel-activo" name="activo" checked>
+                    <span>Activo</span>
+                </label>
+                {% if campos_meta.activo.help_text %}
+                <div class="form-help">{{ campos_meta.activo.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-global-error" id="tu-panel-global-error" hidden></div>
+        </form>
+    </div>
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="tu-panel-cancel">Cancelar</button>
+            <button type="submit" form="tu-panel-form" class="btn btn--primary" id="tu-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<dialog class="modal" id="tu-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar tipo de usuario</h2>
+        <p class="modal__body" id="tu-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="tu-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/accounts/tipos_usuario_list.js' %}"></script>
+{% endblock %}

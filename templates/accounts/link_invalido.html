@@ -1,0 +1,25 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block title %}Link inválido · OOS Sistemas{% endblock %}
+
+{% block content %}
+<div class="auth-icon" aria-hidden="true">✕</div>
+
+{% if motivo == "activacion" %}
+<h1 class="auth-title">Este link de activación ya no es válido</h1>
+<p class="auth-text">
+    El link puede haber expirado (la duración es de 1 hora), ya se usó, o la invitación fue cancelada.
+    Pide a tu administrador que te reenvíe un link nuevo.
+</p>
+{% else %}
+<h1 class="auth-title">Este link de restablecimiento ya no es válido</h1>
+<p class="auth-text">
+    El link puede haber expirado (la duración es de 1 hora) o ya se usó.
+    Pide a tu administrador un nuevo correo de restablecimiento.
+</p>
+{% endif %}
+
+<div class="auth-foot">
+    <a class="auth-link" href="{{ login_url }}">Ir a iniciar sesión</a>
+</div>
+{% endblock %}

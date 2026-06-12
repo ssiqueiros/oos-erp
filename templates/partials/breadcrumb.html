@@ -1,0 +1,23 @@
+{% load oos_icons %}
+{# Breadcrumb. Las vistas pasan una variable `crumbs` con lista de dicts: [{label, url?}, ...] #}
+{# El último item se muestra como current (sin link). Si no hay `crumbs`, muestra "Inicio". #}
+<nav class="crumbs" aria-label="Migas de pan">
+    {% with items=crumbs %}
+        {% if items %}
+            {% for c in items %}
+                {% if forloop.last %}
+                    <span class="crumbs__current">{{ c.label }}</span>
+                {% else %}
+                    {% if c.url %}
+                        <a href="{{ c.url }}">{{ c.label }}</a>
+                    {% else %}
+                        <span>{{ c.label }}</span>
+                    {% endif %}
+                    <span class="crumbs__sep">{% icon "chevronRight" size=12 %}</span>
+                {% endif %}
+            {% endfor %}
+        {% else %}
+            <span class="crumbs__current">Inicio</span>
+        {% endif %}
+    {% endwith %}
+</nav>

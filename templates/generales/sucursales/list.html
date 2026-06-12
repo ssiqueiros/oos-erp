@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Sucursales · OOS{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Sucursales" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="suc-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Sucursales' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="suc-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nueva sucursal{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nueva</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="suc-incluir-inactivos">
+                <span>Incluir inactivas</span>
+            </label>
+            <button type="button" class="btn-icon" id="suc-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="suc-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="suc-counter">Registros: <strong id="suc-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel para alta y edición -->
+<div class="slide-panel-backdrop" id="suc-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--sm" id="suc-panel" role="dialog" aria-modal="true" aria-labelledby="suc-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Sucursales' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="suc-panel-title">Nueva sucursal</h2>
+            <p class="slide-panel__subtitle" id="suc-panel-subtitle">Da de alta una sucursal de la empresa</p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="suc-panel-delete"
+                    aria-label="Eliminar registro"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="suc-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body">
+        <form id="suc-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <label class="form-label" for="suc-panel-empresa">Empresa <span class="form-required" aria-hidden="true">*</span></label>
+                <select id="suc-panel-empresa" name="empresa" class="input" required>
+                    <option value="">Selecciona una empresa…</option>
+                </select>
+                <div class="form-error" id="suc-panel-empresa-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="suc-panel-clave">Clave <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="suc-panel-clave"
+                    name="clave"
+                    class="input"
+                    maxlength="{{ campos_meta.clave.max_length|default:20 }}"
+                    minlength="2"
+                    required
+                    autocomplete="off"
+                >
+                {% if campos_meta.clave.help_text %}
+                <div class="form-help">{{ campos_meta.clave.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="suc-panel-clave-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="suc-panel-nombre">Nombre <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="suc-panel-nombre"
+                    name="nombre"
+                    class="input"
+                    maxlength="{{ campos_meta.nombre.max_length|default:120 }}"
+                    required
+                >
+                <div class="form-error" id="suc-panel-nombre-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="suc-panel-telefono">Teléfono</label>
+                <input
+                    type="tel"
+                    id="suc-panel-telefono"
+                    name="telefono"
+                    class="input"
+                    maxlength="{{ campos_meta.telefono.max_length|default:20 }}"
+                >
+                <div class="form-error" id="suc-panel-telefono-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="suc-panel-activo" name="activo" checked>
+                    <span>Activa</span>
+                </label>
+            </div>
+
+            <div class="form-global-error" id="suc-panel-global-error" hidden></div>
+        </form>
+    </div>
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="suc-panel-cancel">Cancelar</button>
+            <button type="submit" form="suc-panel-form" class="btn btn--primary" id="suc-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<dialog class="modal" id="suc-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar sucursal</h2>
+        <p class="modal__body" id="suc-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="suc-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/generales/sucursales_list.js' %}"></script>
+{% endblock %}

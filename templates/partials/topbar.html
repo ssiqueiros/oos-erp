@@ -1,0 +1,56 @@
+{% load oos_icons %}
+<header class="topbar">
+    <button class="topbar__btn" type="button" id="topbar-toggle-sidebar" aria-label="Menú">
+        {% icon "menu" %}
+    </button>
+
+    <div class="topbar__crumbs">
+        {% include "partials/breadcrumb.html" %}
+    </div>
+
+    <div class="topbar__search">
+        <div style="position: relative;">
+            <span class="input-icon">{% icon "search" size=14 %}</span>
+            <input class="input input--with-icon" type="search" placeholder="Buscar usuarios, artículos, órdenes…" aria-label="Búsqueda global">
+        </div>
+    </div>
+
+    <button class="topbar__btn" type="button" id="topbar-toggle-theme" aria-label="Cambiar tema">
+        <span data-theme-icon="light">{% icon "moon" %}</span>
+        <span data-theme-icon="dark" hidden>{% icon "sun" %}</span>
+    </button>
+
+    <button class="topbar__btn" type="button" aria-label="Notificaciones">
+        {% icon "bell" %}
+        <span class="notif-dot" aria-hidden="true"></span>
+    </button>
+
+    <button class="topbar__btn" type="button" id="topbar-toggle-tweaks" aria-label="Ajustes de apariencia">
+        {% icon "sliders" %}
+    </button>
+
+    {% if request.user.is_authenticated %}
+        {% with full_name=request.user.get_full_name email=request.user.email %}
+        {% user_hue request.user.username as topbar_hue %}
+        <div class="topbar__profile">
+            <span class="avatar avatar--sm" {% if not request.user.foto %}data-hue="{{ topbar_hue }}"{% endif %} aria-hidden="true">
+                {% if request.user.foto %}
+                    <img src="{{ request.user.foto.url }}" alt="">
+                {% elif request.user.first_name or request.user.last_name %}
+                    {{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}
+                {% else %}
+                    {{ request.user.username|slice:":1"|upper }}
+                {% endif %}
+            </span>
+            <div style="min-width: 0;">
+                <div style="font-size: 13px; font-weight: 500; color: var(--fg-strong); letter-spacing: -0.005em;">
+                    {{ full_name|default:email|default:request.user.username }}
+                </div>
+                {% if email and full_name %}
+                    <div style="font-size: 11px; color: var(--fg-muted);">{{ email }}</div>
+                {% endif %}
+            </div>
+        </div>
+        {% endwith %}
+    {% endif %}
+</header>

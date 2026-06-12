@@ -1,0 +1,36 @@
+{% load oos_icons %}
+{# Panel de ajustes de apariencia. Controlado por #topbar-toggle-tweaks en topbar. #}
+{# Vanilla JS en shell.js: toggle visibilidad + persistencia en localStorage. #}
+<aside class="tweaks" id="tweaks-panel" hidden aria-label="Ajustes de apariencia">
+    <header class="tweaks__head">
+        <strong>Apariencia</strong>
+        <button class="tweaks__close" type="button" id="tweaks-close" aria-label="Cerrar ajustes">
+            {% icon "x" size=14 %}
+        </button>
+    </header>
+
+    <div class="tweaks__body">
+        <div class="tweaks__section">Tema</div>
+        <div class="tweaks__seg" data-tweak="theme" role="radiogroup" aria-label="Tema">
+            <button type="button" data-value="light" role="radio" class="active">Claro</button>
+            <button type="button" data-value="dark" role="radio">Oscuro</button>
+        </div>
+
+        <div class="tweaks__section">Densidad</div>
+        <div class="tweaks__seg" data-tweak="density" role="radiogroup" aria-label="Densidad">
+            <button type="button" data-value="compact" role="radio">Compacta</button>
+            <button type="button" data-value="default" role="radio" class="active">Media</button>
+            <button type="button" data-value="comfortable" role="radio">Cómoda</button>
+        </div>
+
+        <div class="tweaks__section">Acento</div>
+        <div class="tweaks__chips" data-tweak="accent" role="radiogroup" aria-label="Color de acento">
+            <button type="button" data-value="#EFC92E" class="active" style="background:#EFC92E;" aria-label="OOS rojo"></button>
+            <button type="button" data-value="#1F6FEB" style="background:#1F6FEB;" aria-label="Azul"></button>
+            <button type="button" data-value="#0F766E" style="background:#0F766E;" aria-label="Verde"></button>
+            <button type="button" data-value="#7C3AED" style="background:#7C3AED;" aria-label="Morado"></button>
+        </div>
+
+        <button class="tweaks__reset" type="button" id="tweaks-reset">Restaurar valores</button>
+    </div>
+</aside>

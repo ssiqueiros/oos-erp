@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+    <meta charset="utf-8">
+    <title>Restablece tu contraseña de OOS Sistemas</title>
+</head>
+<body style="margin:0; padding:0; background:#F6F7F9; font-family:Geist,-apple-system,system-ui,sans-serif; color:#1F2937;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="padding:32px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background:#FFFFFF; border-radius:12px; border:1px solid #E5E7EB;">
+                    <tr>
+                        <td style="padding:32px 32px 16px 32px;">
+                            <div style="font-size:20px; font-weight:700; color:#EFC92E; margin-bottom:24px;">OOS Sistemas</div>
+                            <h1 style="font-size:18px; margin:0 0 12px 0; color:#1F2937;">Hola {{ usuario.first_name|default:usuario.username }},</h1>
+                            <p style="font-size:14px; line-height:1.5; color:#4B5563; margin:0 0 20px 0;">
+                                Tu administrador solicitó un restablecimiento de contraseña para tu cuenta de OOS Sistemas. Da clic en el botón para definir una nueva.
+                            </p>
+                            <p style="text-align:center; margin:24px 0;">
+                                <a href="{{ url }}" style="display:inline-block; background:#EFC92E; color:#FFFFFF; padding:12px 24px; border-radius:8px; text-decoration:none; font-size:14px; font-weight:600;">Restablecer mi contraseña</a>
+                            </p>
+                            <p style="font-size:12px; color:#6B7280; line-height:1.5; margin:0 0 8px 0;">
+                                El link expira en <strong>{{ ttl_horas }} hora(s)</strong> por seguridad.
+                            </p>
+                            <p style="font-size:12px; color:#6B7280; line-height:1.5; margin:0 0 8px 0;">
+                                Tu nombre de usuario es <strong>{{ usuario.username }}</strong>.
+                            </p>
+                            <p style="font-size:12px; color:#6B7280; line-height:1.5; margin:24px 0 0 0;">
+                                Si no solicitaste este restablecimiento, comunícate con tu administrador. Hasta hacerlo, NO ingreses al link.
+                            </p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:16px 32px 24px 32px; border-top:1px solid #E5E7EB;">
+                            <p style="font-size:11px; color:#9CA3AF; margin:0; word-break:break-all;">
+                                Si el botón no funciona, copia y pega esta URL en tu navegador:<br>
+                                <a href="{{ url }}" style="color:#9CA3AF;">{{ url }}</a>
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

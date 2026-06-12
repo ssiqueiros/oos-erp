@@ -1,0 +1,129 @@
+{% load static %}
+<!doctype html>
+<html lang="es-MX" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}OOS Sistemas{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/oos-theme.css' %}">
+    <link rel="stylesheet" href="{% static 'css/oos-components.css' %}">
+
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-app);
+            font-family: var(--font-sans);
+            color: var(--fg);
+        }
+        .auth-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 420px;
+            width: 100%;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .auth-logo {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--oos-primary);
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .auth-title { font-size: 18px; font-weight: 600; color: var(--fg-strong); margin: 0 0 8px; }
+        .auth-text { color: var(--fg-muted); font-size: 13px; line-height: 1.5; margin: 0 0 20px; }
+        .auth-form-group { margin-bottom: 14px; }
+        .auth-label { display: block; font-size: 12px; font-weight: 500; color: var(--fg); margin-bottom: 6px; }
+        .auth-input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: inherit;
+            box-sizing: border-box;
+            background: var(--bg-elevated);
+            color: var(--fg-strong);
+        }
+        .auth-input--with-toggle { padding-right: 38px; }
+        .auth-input:focus {
+            outline: none;
+            border-color: var(--oos-primary);
+            box-shadow: 0 0 0 3px var(--oos-primary-soft);
+        }
+        /* Oculta los reveals nativos de Edge/Chrome — usamos uno propio que sí persiste sin focus */
+        .auth-input::-ms-reveal,
+        .auth-input::-ms-clear { display: none; }
+        .auth-input-wrap { position: relative; }
+        .auth-input-toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            padding: 4px;
+            cursor: pointer;
+            color: var(--fg-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+        .auth-input-toggle:hover { color: var(--fg); background: var(--bg-hover); }
+        .auth-input-toggle:focus { outline: 2px solid var(--oos-primary); outline-offset: 1px; }
+        .auth-input-toggle svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+        .auth-help { color: var(--fg-muted); font-size: 11px; margin-top: 6px; }
+        .auth-error { color: var(--status-danger); font-size: 12px; margin-top: 4px; }
+        .auth-btn {
+            width: 100%;
+            padding: 10px;
+            background: var(--oos-primary);
+            color: var(--fg-on-accent);
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .auth-btn:hover { background: var(--oos-primary-hover); }
+        .auth-link { color: var(--oos-primary); font-size: 13px; text-decoration: none; }
+        .auth-link:hover { text-decoration: underline; }
+        .auth-icon { text-align: center; font-size: 36px; margin-bottom: 16px; color: var(--fg-muted); }
+        .auth-foot { text-align: center; margin-top: 18px; font-size: 12px; color: var(--fg-muted); }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="auth-logo"><img src="{% static 'img/logo_oos.png' %}" alt="OOS" style="height: 44px; width: auto;"></div>
+        {% block content %}{% endblock %}
+    </div>
+
+    <script>
+        // Toggle de visibilidad para inputs de password. Persiste sin focus.
+        document.querySelectorAll(".auth-input-toggle").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var inputId = btn.getAttribute("data-target");
+                var input = document.getElementById(inputId);
+                if (!input) return;
+                var oculto = input.type === "password";
+                input.type = oculto ? "text" : "password";
+                btn.setAttribute("aria-label", oculto ? "Ocultar contraseña" : "Mostrar contraseña");
+                btn.querySelector(".eye-open").style.display = oculto ? "none" : "block";
+                btn.querySelector(".eye-closed").style.display = oculto ? "block" : "none";
+            });
+        });
+    </script>
+</body>
+</html>

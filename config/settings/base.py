@@ -37,10 +37,10 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "apps.accounts",
+    "apps.generales",
+    "apps.seguridad",
+    "apps.dashboard",
     # Se agregan conforme se migran los módulos del OOS:
-    # "apps.generales",
-    # "apps.seguridad",
-    # "apps.dashboard",
     # "apps.soporte",
 ]
 
@@ -55,6 +55,9 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.generales.middleware.AuditableMiddleware",
+    "apps.seguridad.middleware.PrivilegiosCacheMiddleware",
+    "apps.seguridad.auditoria.BitacoraContextMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -70,6 +73,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.seguridad.context_processors.menu_dinamico",
             ],
         },
     },
@@ -133,13 +137,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 50,
+    "DEFAULT_PAGINATION_CLASS": "apps.generales.api.pagination.OosPagination",
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
+    "EXCEPTION_HANDLER": "apps.generales.api.exceptions.oos_exception_handler",
 }
 
 CELERY_BROKER_URL = env("REDIS_URL", default="redis://localhost:6380/0")

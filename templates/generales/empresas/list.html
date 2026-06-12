@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Empresas · OOS{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Empresas" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="emp-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Empresas' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="emp-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nueva empresa{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nueva</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="emp-incluir-inactivos">
+                <span>Incluir inactivas</span>
+            </label>
+            <button type="button" class="btn-icon" id="emp-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="emp-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="emp-counter">Registros: <strong id="emp-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel para alta y edición -->
+<div class="slide-panel-backdrop" id="emp-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--sm" id="emp-panel" role="dialog" aria-modal="true" aria-labelledby="emp-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Empresas' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="emp-panel-title">Nueva empresa</h2>
+            <p class="slide-panel__subtitle" id="emp-panel-subtitle">Da de alta una empresa cliente del sistema</p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="emp-panel-delete"
+                    aria-label="Eliminar registro"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="emp-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body">
+        <form id="emp-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <label class="form-label" for="emp-panel-clave">Clave <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="emp-panel-clave"
+                    name="clave"
+                    class="input"
+                    maxlength="{{ campos_meta.clave.max_length|default:20 }}"
+                    minlength="3"
+                    required
+                    autocomplete="off"
+                >
+                {% if campos_meta.clave.help_text %}
+                <div class="form-help">{{ campos_meta.clave.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="emp-panel-clave-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="emp-panel-razon_social">Razón social <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="emp-panel-razon_social"
+                    name="razon_social"
+                    class="input"
+                    maxlength="{{ campos_meta.razon_social.max_length|default:200 }}"
+                    required
+                >
+                <div class="form-error" id="emp-panel-razon_social-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="emp-panel-nombre_comercial">Nombre comercial</label>
+                <input
+                    type="text"
+                    id="emp-panel-nombre_comercial"
+                    name="nombre_comercial"
+                    class="input"
+                    maxlength="{{ campos_meta.nombre_comercial.max_length|default:200 }}"
+                >
+                <div class="form-error" id="emp-panel-nombre_comercial-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="emp-panel-rfc">RFC</label>
+                <input
+                    type="text"
+                    id="emp-panel-rfc"
+                    name="rfc"
+                    class="input"
+                    maxlength="{{ campos_meta.rfc.max_length|default:13 }}"
+                    autocomplete="off"
+                >
+                <div class="form-error" id="emp-panel-rfc-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="emp-panel-email">Correo electrónico</label>
+                <input
+                    type="email"
+                    id="emp-panel-email"
+                    name="email"
+                    class="input"
+                >
+                <div class="form-error" id="emp-panel-email-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="emp-panel-telefono">Teléfono</label>
+                <input
+                    type="tel"
+                    id="emp-panel-telefono"
+                    name="telefono"
+                    class="input"
+                    maxlength="{{ campos_meta.telefono.max_length|default:20 }}"
+                >
+                <div class="form-error" id="emp-panel-telefono-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="emp-panel-activo" name="activo" checked>
+                    <span>Activa</span>
+                </label>
+            </div>
+
+            <div class="form-global-error" id="emp-panel-global-error" hidden></div>
+        </form>
+    </div>
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="emp-panel-cancel">Cancelar</button>
+            <button type="submit" form="emp-panel-form" class="btn btn--primary" id="emp-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<dialog class="modal" id="emp-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar empresa</h2>
+        <p class="modal__body" id="emp-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="emp-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/generales/empresas_list.js' %}"></script>
+{% endblock %}

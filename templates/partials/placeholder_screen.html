@@ -1,0 +1,10 @@
+{% load oos_icons %}
+{# Pantalla "en construcción". La vista pasa: title, icon_name, desc, phase. #}
+<section class="placeholder-screen">
+    <div class="placeholder-screen__icon">
+        {% icon icon_name|default:"cube" size=32 %}
+    </div>
+    <h1 class="placeholder-screen__title">{{ title }}</h1>
+    <p class="placeholder-screen__desc">{{ desc }}</p>
+    <p class="placeholder-screen__phase">En construcción — {{ phase|default:"Fase posterior" }}</p>
+</section>

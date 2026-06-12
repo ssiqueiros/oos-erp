@@ -121,7 +121,7 @@ pre-commit run --all-files           # validar todo
 | Seguridad (`seg_`) | `apps.seguridad` + `apps.accounts` | 1 |
 | Generales (`gen_`) | `apps.generales` | 1 |
 | Soporte (`sop_`) | `apps.soporte` | 2 (piloto) |
-| Falcon/Órdenes de Trabajo (`fal_`) | `apps.ordenes_trabajo` | 3 (cutover IDEXA) |
+| Falcon/Órdenes de Trabajo (`fal_`) | `apps.logistica` (renombrado a **Logística**) | 3 (cutover IDEXA) |
 | CRM (`crm_`) | `apps.crm` | 4 |
 | Cuentas por Cobrar (`cxc_`) | `apps.cxc` | 4 |
 | Cuentas por Pagar (`cxp_`) | `apps.cxp` | 4 |

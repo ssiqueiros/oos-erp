@@ -1,0 +1,336 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block title %}Configurar verificación en dos pasos · OOS Sistemas{% endblock %}
+
+{% block content %}
+<style>
+    .enr-step-label { font-size: 11.5px; color: var(--fg-muted); letter-spacing: 0.06em;
+                      text-transform: uppercase; font-weight: 500; margin-bottom: 16px; }
+    .enr-title { margin: 0 0 4px 0; }
+    .enr-sub { color: var(--fg-muted); font-size: 13px; line-height: 1.5; margin: 0 0 16px 0; }
+
+    .enr-error {
+        border: 1px solid var(--status-danger);
+        color: var(--status-danger);
+        border-radius: var(--r-md);
+        padding: 10px 12px;
+        font-size: 12.5px;
+        margin-bottom: 14px;
+        line-height: 1.4;
+    }
+    .enr-info {
+        background: var(--bg-app);
+        border: 1px solid var(--border);
+        color: var(--fg);
+        border-radius: var(--r-md);
+        padding: 10px 12px;
+        font-size: 12.5px;
+        margin-bottom: 14px;
+        line-height: 1.4;
+    }
+
+    /* === Paso choose === */
+    .enr-option {
+        display: flex; align-items: center; gap: 12px;
+        width: 100%;
+        padding: 14px 16px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        margin-bottom: 10px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 120ms;
+        font: inherit; color: inherit;
+    }
+    .enr-option:hover { border-color: var(--oos-primary); }
+    .enr-option__icon {
+        width: 36px; height: 36px; border-radius: 50%;
+        background: var(--bg-app);
+        display: inline-flex; align-items: center; justify-content: center;
+        color: var(--oos-primary);
+        flex-shrink: 0;
+    }
+    .enr-option__icon svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+    .enr-option__title { font-size: 13px; font-weight: 500; color: var(--fg-strong); }
+    .enr-option__sub   { font-size: 12px; color: var(--fg-muted); margin-top: 2px; }
+    .enr-option__arrow { color: var(--fg-muted); margin-left: auto; }
+    .enr-option__arrow svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+
+    /* === Paso enroll-app === */
+    .enr-qr-wrap {
+        display: flex; gap: 14px; margin-bottom: 16px;
+        align-items: flex-start;
+    }
+    .enr-qr {
+        width: 168px; height: 168px;
+        background: #fff;
+        padding: 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        flex-shrink: 0;
+    }
+    .enr-qr svg { width: 100%; height: 100%; display: block; }
+    .enr-qr-side { flex: 1; min-width: 0; font-size: 12.5px; color: var(--fg); }
+    .enr-secret {
+        font-family: var(--font-mono), Menlo, monospace;
+        font-size: 12.5px;
+        background: var(--bg-app);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 8px 10px;
+        margin-top: 6px;
+        word-break: break-all;
+        user-select: all;
+    }
+    .enr-otp {
+        font-family: var(--font-mono), Menlo, monospace;
+        font-size: 22px;
+        letter-spacing: 12px;
+        text-align: center;
+        padding: 12px;
+        width: 100%;
+        max-width: 220px;
+        margin: 0 auto;
+        display: block;
+        box-sizing: border-box;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--r-md);
+        background: var(--bg-elevated);
+        color: var(--fg-strong);
+    }
+    .enr-otp:focus {
+        outline: none;
+        border-color: var(--oos-primary);
+    }
+
+    /* === Paso done — códigos de respaldo === */
+    .enr-backup-warning {
+        background: var(--bg-app);
+        border: 1px solid var(--status-warning);
+        border-radius: var(--r-md);
+        padding: 12px;
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--fg);
+        margin-bottom: 14px;
+    }
+    .enr-backup-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px 14px;
+        font-family: var(--font-mono), Menlo, monospace;
+        font-size: 13px;
+        color: var(--fg-strong);
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 12px;
+        margin-bottom: 14px;
+        user-select: text;
+    }
+    .enr-backup-actions {
+        display: flex; gap: 8px; margin-bottom: 18px;
+        font-size: 12.5px;
+    }
+    .enr-backup-actions button {
+        flex: 1;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border);
+        border-radius: var(--r-md);
+        padding: 8px 10px;
+        color: var(--fg);
+        cursor: pointer;
+        font: inherit; font-size: 12.5px;
+    }
+    .enr-backup-actions button:hover { border-color: var(--oos-primary); color: var(--oos-primary); }
+
+    /* Botón secundario "Cambiar de método" */
+    .enr-back {
+        display: inline-flex; align-items: center; gap: 4px;
+        font-size: 12.5px; color: var(--fg-muted);
+        background: none; border: none; padding: 0; margin-bottom: 14px;
+        cursor: pointer; font-family: inherit;
+    }
+    .enr-back:hover { color: var(--oos-primary); }
+    .enr-back svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+
+    .enr-resend {
+        background: none; border: none; padding: 0;
+        color: var(--oos-primary);
+        font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline;
+    }
+</style>
+
+<div class="enr-step-label">Configuración requerida · Verificación en dos pasos</div>
+
+{% if error %}<div class="enr-error" role="alert">{{ error }}</div>{% endif %}
+{% if info %}<div class="enr-info">{{ info }}</div>{% endif %}
+
+{% if paso == "choose" %}
+    <h1 class="auth-title enr-title">Configura tu segundo factor</h1>
+    <p class="enr-sub">
+        Para mantener tu cuenta segura debes elegir cómo recibir tu código de verificación
+        cada vez que inicies sesión.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="elegir_metodo">
+
+        <button class="enr-option" type="submit" name="metodo" value="app">
+            <span class="enr-option__icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="2" width="14" height="20" rx="2"/>
+                    <line x1="12" y1="18" x2="12" y2="18"/>
+                </svg>
+            </span>
+            <div style="flex: 1; min-width: 0;">
+                <div class="enr-option__title">Aplicación autenticadora</div>
+                <div class="enr-option__sub">Microsoft / Google Authenticator. Más seguro.</div>
+            </div>
+            <span class="enr-option__arrow">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+        </button>
+
+        {% if usuario.email %}
+        <button class="enr-option" type="submit" name="metodo" value="email">
+            <span class="enr-option__icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <path d="m22 6-10 7L2 6"/>
+                </svg>
+            </span>
+            <div style="flex: 1; min-width: 0;">
+                <div class="enr-option__title">Correo electrónico</div>
+                <div class="enr-option__sub">Recibe los códigos en {{ usuario.email }}.</div>
+            </div>
+            <span class="enr-option__arrow">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+        </button>
+        {% endif %}
+    </form>
+
+{% elif paso == "enroll-app" %}
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <button class="enr-back" type="submit" name="accion" value="cambiar_metodo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            Cambiar método
+        </button>
+
+        <h1 class="auth-title enr-title">Configura tu app autenticadora</h1>
+        <p class="enr-sub">
+            Escanea el código QR con Microsoft Authenticator o Google Authenticator
+            y luego ingresa el código de 6 dígitos que muestre.
+        </p>
+
+        <div class="enr-qr-wrap">
+            <div class="enr-qr">{{ qr_svg|safe }}</div>
+            <div class="enr-qr-side">
+                <div>¿No puedes escanear?</div>
+                <div style="font-size: 12px; color: var(--fg-muted); margin-top: 2px;">
+                    Captura este código manualmente:
+                </div>
+                <div class="enr-secret">{{ secret_plain }}</div>
+            </div>
+        </div>
+
+        <input type="hidden" name="accion" value="verificar">
+        <input class="enr-otp" type="text" name="codigo" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="one-time-code" autofocus required
+               placeholder="••••••">
+        <div class="enr-sub" style="margin-top: 8px; text-align: center;">
+            Ingresa el código de 6 dígitos que muestra tu app.
+        </div>
+
+        <button class="auth-btn" type="submit">Activar 2FA</button>
+    </form>
+
+{% elif paso == "enroll-email" %}
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <button class="enr-back" type="submit" name="accion" value="cambiar_metodo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            Cambiar método
+        </button>
+
+        <h1 class="auth-title enr-title">Confirma tu correo</h1>
+        <p class="enr-sub">
+            Te enviamos un código de 6 dígitos a <strong>{{ usuario.email }}</strong>.
+            Ingrésalo para confirmar que es tu correo.
+        </p>
+
+        <input type="hidden" name="accion" value="verificar">
+        <input class="enr-otp" type="text" name="codigo" inputmode="numeric" pattern="[0-9]*"
+               maxlength="6" autocomplete="one-time-code" autofocus required
+               placeholder="••••••">
+        <div class="enr-sub" style="margin-top: 8px; text-align: center;">
+            Revisa tu bandeja de entrada.
+            {% if cooldown_email > 0 %}
+                Puedes reenviar en <strong>{{ cooldown_email }}s</strong>.
+            {% else %}
+                <button type="submit" name="accion" value="reenviar" class="enr-resend">Reenviar código</button>
+            {% endif %}
+        </div>
+
+        <button class="auth-btn" type="submit" name="accion" value="verificar">Activar 2FA</button>
+    </form>
+
+{% elif paso == "done" %}
+    <h1 class="auth-title enr-title">¡2FA activado!</h1>
+    <p class="enr-sub">
+        Guarda los siguientes <strong>códigos de respaldo</strong> en un lugar seguro.
+        Te servirán si pierdes el acceso a tu app o correo. Cada código se usa una sola vez.
+    </p>
+
+    <div class="enr-backup-warning">
+        Esta es la única vez que se mostrarán los códigos. Cópialos o descárgalos ahora.
+        Si los pierdes, contacta a tu administrador.
+    </div>
+
+    <div class="enr-backup-list" id="enr-backup-list">
+        {% for c in backup_codes %}<span>{{ c }}</span>{% endfor %}
+    </div>
+
+    <div class="enr-backup-actions">
+        <button type="button" id="enr-copy">Copiar todos</button>
+        <button type="button" id="enr-download">Descargar TXT</button>
+    </div>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="terminar">
+        <button class="auth-btn" type="submit">Entrar al sistema</button>
+    </form>
+
+    <script>
+        var codigos = [{% for c in backup_codes %}"{{ c|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
+        document.getElementById("enr-copy").addEventListener("click", function () {
+            var texto = codigos.join("\n");
+            navigator.clipboard.writeText(texto).then(function () {
+                this.textContent = "Copiado";
+                setTimeout(function () {
+                    document.getElementById("enr-copy").textContent = "Copiar todos";
+                }, 1500);
+            }.bind(this));
+        });
+        document.getElementById("enr-download").addEventListener("click", function () {
+            var contenido = "OOS Sistemas - Códigos de respaldo 2FA\n\n" + codigos.join("\n") +
+                            "\n\nCada código se usa una sola vez. Guárdalos en un lugar seguro.\n";
+            var blob = new Blob([contenido], {type: "text/plain"});
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "codigos-respaldo-oos.txt";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+
+{% endif %}
+{% endblock %}

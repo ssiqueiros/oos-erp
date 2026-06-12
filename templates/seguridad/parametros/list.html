@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Parámetros del sistema · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Parámetros del sistema" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Políticas globales del sistema (longitud mínima de password, MFA_BACKUP_CODES_COUNT, retención de bitácora, etc.)</p>
+        {% endif %}
+    </div>
+    <div class="page-header__actions">
+        <button type="button" class="btn btn--ghost" id="pa-export"
+                title="{% if 'EXP' in privilegios %}Exportar a Excel{% else %}Requiere privilegio EXP{% endif %}"
+                data-programa-nombre="{{ programa.nombre|default:'Parámetros del sistema' }}"
+                {% if "EXP" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "download" size=14 %}</span>
+            <span>Exportar</span>
+        </button>
+        <button type="button" class="btn btn--primary" id="pa-btn-nuevo"
+                title="{% if 'ALTA' in privilegios %}Crear nuevo parámetro{% else %}Requiere privilegio ALTA{% endif %}"
+                {% if "ALTA" not in privilegios %}disabled{% endif %}>
+            <span class="btn__icon">{% icon "plus" size=14 %}</span>
+            <span>Nuevo</span>
+        </button>
+    </div>
+</header>
+
+<section class="card">
+    <div class="toolbar">
+        <div class="toolbar__filters">
+            <label class="check">
+                <input type="checkbox" id="pa-incluir-inactivos">
+                <span>Incluir inactivos</span>
+            </label>
+            <button type="button" class="btn-icon" id="pa-refresh" title="Refrescar" aria-label="Refrescar">
+                {% icon "refresh" size=14 %}
+            </button>
+        </div>
+    </div>
+
+    <smart-grid id="pa-grid" class="oos-grid"
+        data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}"></smart-grid>
+    <div class="grid-footer">
+        <span class="grid-counter" id="pa-counter">Registros: <strong id="pa-counter-value">—</strong></span>
+    </div>
+</section>
+
+<!-- Slide panel para alta y edición -->
+<div class="slide-panel-backdrop" id="pa-panel-backdrop" hidden></div>
+<aside class="slide-panel slide-panel--md" id="pa-panel" role="dialog" aria-modal="true" aria-labelledby="pa-panel-title"
+       data-programa-nombre="{{ programa.nombre|default:'Parámetros del sistema' }}"
+       data-puede-alta="{% if 'ALTA' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-mod="{% if 'MOD' in privilegios %}1{% else %}0{% endif %}"
+       data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
+    <header class="slide-panel__header">
+        <div>
+            <h2 class="slide-panel__title" id="pa-panel-title">Nuevo - Parámetro</h2>
+            <p class="slide-panel__subtitle" id="pa-panel-subtitle"></p>
+        </div>
+        <div class="slide-panel__header-actions">
+            <button type="button" class="btn-icon btn-icon--danger" id="pa-panel-delete"
+                    aria-label="Eliminar registro"
+                    title="{% if 'DEL' in privilegios %}Eliminar{% else %}Requiere privilegio DEL{% endif %}"
+                    {% if "DEL" not in privilegios %}disabled{% endif %} hidden>
+                {% icon "trash" size=16 %}
+            </button>
+            <button type="button" class="btn-icon" id="pa-panel-close" aria-label="Cerrar panel" title="Cerrar">
+                {% icon "x" size=16 %}
+            </button>
+        </div>
+    </header>
+    <div class="slide-panel__body">
+        <form id="pa-panel-form" data-pk="" novalidate>
+            {% csrf_token %}
+
+            <div class="form-row">
+                <label class="form-label" for="pa-panel-clave">Clave <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="pa-panel-clave"
+                    name="clave"
+                    class="input"
+                    maxlength="{{ campos_meta.clave.max_length|default:60 }}"
+                    minlength="3"
+                    required
+                    autocomplete="off"
+                >
+                {% if campos_meta.clave.help_text %}
+                <div class="form-help">{{ campos_meta.clave.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="pa-panel-clave-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="pa-panel-nombre">Nombre <span class="form-required" aria-hidden="true">*</span></label>
+                <input
+                    type="text"
+                    id="pa-panel-nombre"
+                    name="nombre"
+                    class="input"
+                    maxlength="{{ campos_meta.nombre.max_length|default:120 }}"
+                    required
+                >
+                {% if campos_meta.nombre.help_text %}
+                <div class="form-help">{{ campos_meta.nombre.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="pa-panel-nombre-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="pa-panel-descripcion">Descripción</label>
+                <textarea
+                    id="pa-panel-descripcion"
+                    name="descripcion"
+                    class="input"
+                    rows="2"
+                ></textarea>
+                {% if campos_meta.descripcion.help_text %}
+                <div class="form-help">{{ campos_meta.descripcion.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="pa-panel-descripcion-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="pa-panel-tipo_dato">Tipo de dato <span class="form-required" aria-hidden="true">*</span></label>
+                <select id="pa-panel-tipo_dato" name="tipo_dato" class="input" required>
+                    <option value="string" selected>Texto</option>
+                    <option value="int">Entero</option>
+                    <option value="bool">Booleano</option>
+                    <option value="json">JSON</option>
+                    <option value="duration">Duración</option>
+                </select>
+                <div class="form-help" id="pa-panel-tipo_dato-help">El editor de Valor se ajusta según el tipo seleccionado.</div>
+                <div class="form-error" id="pa-panel-tipo_dato-error" hidden></div>
+            </div>
+
+            <div class="form-row" id="pa-panel-valor-row">
+                <label class="form-label" for="pa-panel-valor">Valor</label>
+
+                <!-- Editor: texto / JSON (textarea) -->
+                <textarea
+                    id="pa-panel-valor"
+                    name="valor"
+                    class="input"
+                    rows="3"
+                    placeholder="Texto del parámetro"
+                ></textarea>
+
+                <!-- Editor: entero / duración (input single line) -->
+                <input
+                    type="text"
+                    id="pa-panel-valor-input"
+                    class="input"
+                    autocomplete="off"
+                    hidden
+                >
+
+                <!-- Editor: booleano (smart-switch-button) -->
+                <div class="pa-panel-valor-bool" id="pa-panel-valor-bool-wrap" hidden>
+                    <smart-switch-button id="pa-panel-valor-bool"></smart-switch-button>
+                    <span class="pa-panel-valor-bool__label" id="pa-panel-valor-bool-label">No</span>
+                </div>
+
+                <div class="form-help" id="pa-panel-valor-help"></div>
+                <div class="form-error" id="pa-panel-valor-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="pa-panel-categoria">Categoría</label>
+                <input
+                    type="text"
+                    id="pa-panel-categoria"
+                    name="categoria"
+                    class="input"
+                    maxlength="{{ campos_meta.categoria.max_length|default:30 }}"
+                    placeholder="general"
+                    autocomplete="off"
+                >
+                {% if campos_meta.categoria.help_text %}
+                <div class="form-help">{{ campos_meta.categoria.help_text }}</div>
+                {% endif %}
+                <div class="form-error" id="pa-panel-categoria-error" hidden></div>
+            </div>
+
+            <div class="form-row">
+                <label class="check">
+                    <input type="checkbox" id="pa-panel-activo" name="activo" checked>
+                    <span>Activo</span>
+                </label>
+                {% if campos_meta.activo.help_text %}
+                <div class="form-help">{{ campos_meta.activo.help_text }}</div>
+                {% endif %}
+            </div>
+
+            <div class="form-global-error" id="pa-panel-global-error" hidden></div>
+        </form>
+    </div>
+    <footer class="slide-panel__footer">
+        <span class="slide-panel__footer-note">
+            {% icon "shieldCheck" size=12 %} Los cambios se registrarán en bitácora
+        </span>
+        <div class="slide-panel__footer-actions">
+            <button type="button" class="btn btn--ghost" id="pa-panel-cancel">Cancelar</button>
+            <button type="submit" form="pa-panel-form" class="btn btn--primary" id="pa-panel-submit">Guardar</button>
+        </div>
+    </footer>
+</aside>
+
+<dialog class="modal" id="pa-confirm-delete">
+    <form method="dialog" class="modal__form">
+        <h2 class="modal__title">Eliminar parámetro</h2>
+        <p class="modal__body" id="pa-confirm-text">¿Confirmas la eliminación?</p>
+        <div class="modal__actions">
+            <button class="btn btn--ghost" value="cancel">Cancelar</button>
+            <button class="btn btn--danger" value="confirm" id="pa-confirm-btn">Eliminar</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/parametros_list.js' %}"></script>
+{% endblock %}

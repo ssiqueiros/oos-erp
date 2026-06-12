@@ -35,11 +35,11 @@ El módulo más pequeño (6 vistas, 6 controllers, tablas `sop_`). Valida el pro
 - [ ] Primer script ETL (`scripts/etl/soporte.py`) — valida el patrón ETL
 - [ ] Retrospectiva del piloto: documentar el proceso repetible por módulo
 
-## Fase 3 — Órdenes de Trabajo (Falcon) → cutover IDEXA
+## Fase 3 — Logística (antes Falcon) → cutover IDEXA
 
-El módulo más valioso y más grande (95 vistas, 57 controllers, tablas `fal_`). Cliente real en producción.
+El módulo más valioso y más grande (95 vistas, 57 controllers, tablas `fal_`). Cliente real en producción. En OOS 2.0 se llama **Logística**.
 
-- [ ] `apps.ordenes_trabajo` completo
+- [ ] `apps.logistica` completo
 - [ ] Dependencias mínimas que Falcon usa de otros módulos (detectar leyendo los Services)
 - [ ] ETL completo de datos IDEXA (IDGEN_EMPRESA=56) con conteos cuadrados
 - [ ] Periodo de operación en paralelo + cutover planeado con IDEXA
@@ -76,3 +76,6 @@ El módulo más valioso y más grande (95 vistas, 57 controllers, tablas `fal_`)
 | 2026-06-11 | Soporte como módulo piloto; Falcon en Fase 3 para cutover de IDEXA. |
 | 2026-06-11 | Puertos dev corridos +1 vs HEB (5433/6380/8001) para coexistencia en la máquina de desarrollo. |
 | 2026-06-11 | OOS 2.0 conserva multi-empresa/multi-sucursal (no aplica regla mono-tenant de HEB). |
+| 2026-06-11 | Sin prototipo de Claude Design: la identidad visual sale del CSS original del OOS legado (sb-admin.css), portada a tokens en `oos-theme.css`. |
+| 2026-06-11 | El módulo de Seguridad de HEB es el estándar: se copian modelos y pantallas, agregando solo el concepto de Empresa. |
+| 2026-06-11 | El módulo Falcon se renombra a **Logística** (`apps.logistica`) en OOS 2.0. |

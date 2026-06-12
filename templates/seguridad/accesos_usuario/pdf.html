@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="es-MX">
+<head>
+    <meta charset="utf-8">
+    <title>Accesos de {{ usuario.nombre }} · OOS Sistemas</title>
+    <style>
+        /* Tokens locales para WeasyPrint — renderiza standalone sin acceso a
+           oos-theme.css. Mantenidos sincronizados con el design system OOS.
+           Valores tomados del :root de static/css/oos-theme.css y aproximados
+           a hex (WeasyPrint soporta oklch desde v60 pero los hex viajan mejor
+           con drivers PDF antiguos). */
+        :root {
+            --oos-primary: #EFC92E;
+            --oos-primary-soft: #fff5f5;
+            --fg-strong: #1f1f24;
+            --fg-muted: #6e7079;
+            --bg-elevated: #ffffff;
+            --bg-subtle: #fafbfc;
+            --border: #e5e7eb;
+            --border-soft: #f3f4f6;
+            --line: #d1d5db;
+            --success-soft: #dcfce7;
+            --success-strong: #166534;
+            --warning-soft: #fef3c7;
+            --warning-strong: #854d0e;
+            --neutral-soft: #e5e7eb;
+            --neutral-strong: #4b5563;
+        }
+        @page {
+            size: A4 portrait;
+            margin: 1.5cm 1.5cm 2cm 1.5cm;
+            @bottom-left {
+                content: "Generado el {{ fecha }}";
+                font-size: 8pt;
+                color: var(--fg-muted);
+            }
+            @bottom-right {
+                content: "Página " counter(page) " de " counter(pages);
+                font-size: 8pt;
+                color: var(--fg-muted);
+            }
+        }
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
+            font-size: 10pt;
+            color: var(--fg-strong);
+            line-height: 1.4;
+        }
+        header.doc-head {
+            border-bottom: 2px solid var(--oos-primary);
+            padding-bottom: 8pt;
+            margin-bottom: 12pt;
+        }
+        .brand {
+            font-size: 9pt;
+            font-weight: 600;
+            color: var(--oos-primary);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        h1.title {
+            font-size: 18pt;
+            margin: 4pt 0 0 0;
+            color: var(--fg-strong);
+            font-weight: 600;
+        }
+        section.usuario {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 4pt;
+            padding: 10pt 12pt;
+            margin-bottom: 12pt;
+        }
+        .usuario-nombre {
+            font-size: 13pt;
+            font-weight: 600;
+            color: var(--fg-strong);
+            margin: 0 0 2pt 0;
+        }
+        .usuario-meta {
+            font-size: 9pt;
+            color: var(--fg-muted);
+            margin-bottom: 6pt;
+        }
+        .badge {
+            display: inline-block;
+            font-size: 8pt;
+            padding: 2pt 6pt;
+            border-radius: 4pt;
+            font-weight: 600;
+            background: var(--border);
+            color: var(--fg-strong);
+        }
+        .badge--success {
+            background: var(--success-soft);
+            color: var(--success-strong);
+        }
+        .badge--warning {
+            background: var(--warning-soft);
+            color: var(--warning-strong);
+        }
+        .badge--neutral {
+            background: var(--neutral-soft);
+            color: var(--neutral-strong);
+        }
+        .counts {
+            display: flex;
+            gap: 8pt;
+            margin-top: 8pt;
+        }
+        .counts span {
+            background: var(--oos-primary-soft);
+            color: var(--oos-primary);
+            padding: 4pt 8pt;
+            border-radius: 4pt;
+            font-size: 9pt;
+            font-weight: 500;
+        }
+        .counts span b {
+            font-size: 11pt;
+            margin-right: 4pt;
+        }
+        section.resp {
+            margin-top: 14pt;
+            page-break-inside: avoid;
+        }
+        .resp-head {
+            background: var(--oos-primary);
+            color: #ffffff;
+            padding: 6pt 10pt;
+            border-radius: 4pt 4pt 0 0;
+        }
+        .resp-head h2 {
+            margin: 0;
+            font-size: 12pt;
+            font-weight: 600;
+        }
+        .resp-head .resp-meta {
+            font-size: 8.5pt;
+            opacity: 0.9;
+            margin-top: 2pt;
+        }
+        .menu {
+            margin-top: 8pt;
+            page-break-inside: avoid;
+        }
+        .menu-head {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-bottom: 0;
+            padding: 4pt 10pt;
+            font-size: 9.5pt;
+            font-weight: 600;
+            color: var(--fg-strong);
+        }
+        table.matriz {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid var(--border);
+            font-size: 8.5pt;
+        }
+        table.matriz th {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            font-size: 8pt;
+            font-weight: 600;
+            color: var(--fg-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            text-align: center;
+        }
+        table.matriz th.col-prog {
+            text-align: left;
+            padding: 4pt 6pt;
+            width: 55%;
+        }
+        /* Headers de privilegio rotados 90° antihorario para acomodar muchas
+           columnas (hasta ~15 en A4 portrait) sin que las claves largas
+           (AUTORIZAR) overlapean. El texto se lee inclinando la cabeza a
+           la izquierda (de abajo hacia arriba). */
+        table.matriz th.col-priv {
+            padding: 0;
+            vertical-align: bottom;
+            min-width: 14pt;
+            height: 60pt;
+            text-align: center;
+        }
+        table.matriz th.col-priv > span {
+            transform: rotate(-90deg);
+            transform-origin: center center;
+            display: inline-block;
+            white-space: nowrap;
+            line-height: 1;
+            width: 14pt;
+        }
+        table.matriz td {
+            border-bottom: 1px solid var(--border-soft);
+            padding: 4pt 6pt;
+            text-align: center;
+        }
+        table.matriz td.col-prog {
+            text-align: left;
+        }
+        table.matriz tr:last-child td {
+            border-bottom: 0;
+        }
+        .row--sub td.col-prog {
+            padding-left: 18pt;
+            color: var(--fg-muted);
+        }
+        .prog-nombre {
+            font-weight: 500;
+            color: var(--fg-strong);
+            font-size: 9pt;
+        }
+        .prog-clave {
+            font-family: "DejaVu Sans Mono", "Liberation Mono", monospace;
+            font-size: 7.5pt;
+            color: var(--fg-muted);
+            margin-top: 1pt;
+        }
+        .cell-on {
+            color: var(--oos-primary);
+            font-weight: 700;
+            font-size: 11pt;
+            line-height: 1;
+        }
+        .cell-off {
+            display: inline-block;
+            width: 9pt;
+            height: 9pt;
+            border: 1px solid var(--line);
+            border-radius: 2pt;
+            vertical-align: middle;
+        }
+        .cell-na {
+            color: var(--line);
+            font-size: 10pt;
+        }
+        .empty-resp {
+            padding: 10pt 12pt;
+            color: var(--fg-muted);
+            font-size: 9pt;
+            border: 1px solid var(--border);
+            border-radius: 4pt;
+            margin-top: 14pt;
+            text-align: center;
+        }
+        .sin-progs {
+            border: 1px solid var(--border);
+            padding: 6pt 10pt;
+            color: var(--fg-muted);
+            font-size: 9pt;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <header class="doc-head">
+        <div class="brand">OOS Sistemas · Seguridad</div>
+        <h1 class="title">Accesos del usuario</h1>
+    </header>
+
+    <section class="usuario">
+        <div class="usuario-nombre">{{ usuario.nombre }}</div>
+        <div class="usuario-meta">
+            {% if usuario.email %}{{ usuario.email }} · {% endif %}<b>{{ usuario.username }}</b>
+        </div>
+        <span class="badge
+            {% if usuario.estado == 'active' %}badge--success
+            {% elif usuario.estado == 'pending' %}badge--warning
+            {% else %}badge--neutral{% endif %}">
+            {{ usuario.estado_display|default:usuario.estado|default:"—" }}
+        </span>
+        <div class="counts">
+            <span><b>{{ counts.responsabilidades }}</b>responsabilidades</span>
+            <span><b>{{ counts.programas }}</b>programas</span>
+            <span><b>{{ counts.privilegios }}</b>privilegios</span>
+        </div>
+    </section>
+
+    {% if responsabilidades %}
+        {% for resp in responsabilidades %}
+        <section class="resp">
+            <div class="resp-head">
+                <h2>{{ resp.nombre }}</h2>
+                <div class="resp-meta">
+                    {{ resp.counts.menus }} menú{{ resp.counts.menus|pluralize:"s" }} ·
+                    {{ resp.counts.programas }} programa{{ resp.counts.programas|pluralize:"s" }} ·
+                    {{ resp.counts.privilegios }} privilegio{{ resp.counts.privilegios|pluralize:"s" }}
+                </div>
+            </div>
+
+            {% if resp.menus %}
+                {% for menu in resp.menus %}
+                <div class="menu">
+                    <div class="menu-head">{{ menu.etiqueta }}</div>
+                    {% if menu.programas %}
+                    <table class="matriz">
+                        <thead>
+                            <tr>
+                                <th class="col-prog">Programa</th>
+                                {% for c in menu.cols %}
+                                <th class="col-priv"><span>{{ c }}</span></th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prog in menu.programas %}
+                            <tr class="{% if prog.es_sub %}row--sub{% endif %}">
+                                <td class="col-prog">
+                                    <div class="prog-nombre">{{ prog.nombre }}</div>
+                                    <div class="prog-clave">{{ prog.clave }}</div>
+                                </td>
+                                {% for cell in prog.cells %}
+                                <td>
+                                    {% if not cell.disponible %}<span class="cell-na">—</span>
+                                    {% elif cell.activo %}<span class="cell-on">✓</span>
+                                    {% else %}<span class="cell-off"></span>{% endif %}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="sin-progs">Sin programas en este menú.</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="sin-progs" style="border-top: 0; border-radius: 0 0 4pt 4pt;">
+                    Sin menús configurados en esta responsabilidad.
+                </div>
+            {% endif %}
+        </section>
+        {% endfor %}
+    {% else %}
+        <div class="empty-resp">Este usuario no tiene responsabilidades asignadas.</div>
+    {% endif %}
+</body>
+</html>

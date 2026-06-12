@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Accesos del usuario · OOS Sistemas{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="page-header__titles">
+        <h1 class="page-title">{{ programa.nombre|default:"Accesos del usuario" }}</h1>
+        {% if programa.descripcion %}
+            <p class="page-subtitle">{{ programa.descripcion }}</p>
+        {% else %}
+            <p class="page-subtitle">Reporte consolidado read-only de todas las responsabilidades, menús, programas y privilegios asignados a un usuario.</p>
+        {% endif %}
+    </div>
+</header>
+
+<section class="split-pane" id="au-root"
+    data-puede-exp="{% if 'EXP' in privilegios %}1{% else %}0{% endif %}">
+
+    <!-- LEFT: lista de usuarios filtrable -->
+    <aside class="split-pane__aside">
+        <div class="split-pane__aside-head">
+            <h2 class="split-pane__aside-title">Usuarios</h2>
+            <div style="position: relative;">
+                <span class="input-icon" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--fg-subtle);">{% icon "search" size=14 %}</span>
+                <input type="text" class="input" id="au-search" style="padding-left: 32px;"
+                    placeholder="Buscar por nombre, usuario o correo…" autocomplete="off">
+            </div>
+            <select class="input" id="au-estado">
+                <option value="active" selected>Activos</option>
+                <option value="pending">Pendientes</option>
+                <option value="inactive">Inactivos</option>
+                <option value="">Todos</option>
+            </select>
+        </div>
+        <div class="split-pane__aside-list" id="au-usr-list" role="listbox" aria-label="Lista de usuarios">
+            <div class="split-pane__aside-empty" id="au-usr-list-empty">Cargando…</div>
+        </div>
+    </aside>
+
+    <!-- RIGHT: árbol de accesos del usuario seleccionado -->
+    <section class="split-pane__main">
+        <div id="au-empty" class="split-pane__empty">
+            Selecciona un usuario del panel izquierdo para ver sus accesos.
+        </div>
+
+        <div id="au-detail" hidden style="display: flex; flex-direction: column; height: 100%;">
+            <!-- Header con usuario seleccionado -->
+            <div class="split-pane__main-head">
+                <span class="avatar avatar--lg" id="au-detail-avatar" data-hue="1" aria-hidden="true">?</span>
+                <div style="flex: 1; min-width: 0;">
+                    <h2 class="split-pane__main-title" id="au-detail-nombre">—</h2>
+                    <div class="split-pane__main-sub">
+                        <span id="au-detail-email">—</span>
+                        <span style="margin: 0 6px; color: var(--fg-subtle);">·</span>
+                        <span class="mono" id="au-detail-username">—</span>
+                    </div>
+                </div>
+                <span class="badge" id="au-detail-estado">—</span>
+                <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                    <button type="button" class="btn btn--ghost btn--sm" id="au-btn-xlsx"
+                            title="{% if 'EXP' in privilegios %}Descargar Excel{% else %}Requiere privilegio EXP{% endif %}"
+                            {% if "EXP" not in privilegios %}disabled{% endif %}>
+                        <span class="btn__icon">{% icon "download" size=14 %}</span>
+                        <span>Excel</span>
+                    </button>
+                    <button type="button" class="btn btn--ghost btn--sm" id="au-btn-pdf"
+                            title="{% if 'EXP' in privilegios %}Descargar PDF{% else %}Requiere privilegio EXP{% endif %}"
+                            {% if "EXP" not in privilegios %}disabled{% endif %}>
+                        <span class="btn__icon">{% icon "download" size=14 %}</span>
+                        <span>PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Toolbar con counts -->
+            <div class="split-pane__main-toolbar">
+                <div class="counter-pill">
+                    <span class="counter-pill__num" id="au-count-resp">0</span>
+                    <span class="counter-pill__lbl">responsabilidades</span>
+                </div>
+                <div class="counter-pill">
+                    <span class="counter-pill__num" id="au-count-prog">0</span>
+                    <span class="counter-pill__lbl">programas</span>
+                </div>
+                <div class="counter-pill">
+                    <span class="counter-pill__num" id="au-count-priv">0</span>
+                    <span class="counter-pill__lbl">privilegios</span>
+                </div>
+            </div>
+
+            <!-- Árbol Responsabilidad → Menú → Programa × Privilegio -->
+            <div class="split-pane__main-body" style="overflow-y: auto;" id="au-arbol">
+                <div style="padding: 32px; text-align: center; color: var(--fg-muted);">Cargando…</div>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% csrf_token %}
+<script type="module" src="{% static 'js/screens/seguridad/accesos_usuario_list.js' %}"></script>
+{% endblock %}

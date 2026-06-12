@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load static oos_icons %}
+
+{% block title %}Dashboard Seguridad · OOS Sistemas{% endblock %}
+
+{% block content %}
+{% include "partials/breadcrumb.html" %}
+
+<div class="dash-seg" data-loading="true">
+    <header class="page-header">
+        <div class="page-header__titles">
+            <h1 class="page-title">{{ saludo }}, {{ nombre_corto }}.</h1>
+            <p class="page-subtitle">
+                Módulo de <strong>Seguridad</strong> · {{ fecha_completa }}
+            </p>
+        </div>
+        <div class="page-header__actions">
+            <button type="button" class="btn btn--secondary" id="dashSegRefresh" aria-label="Actualizar dashboard">
+                <span class="dash-seg__refresh-icon" data-refresh-icon>
+                    {% icon "refresh" size=14 %}
+                </span>
+                <span>Actualizar</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="dash-seg__error" id="dashSegError" hidden>
+        <span>{% icon "warning" size=16 %}</span>
+        <span id="dashSegErrorMsg">No se pudo cargar el dashboard.</span>
+        <button type="button" class="btn btn--ghost btn--sm" id="dashSegRetry">Reintentar</button>
+    </div>
+
+    {# --- KPI cards (renderizadas estáticamente, los valores los pinta el JS) --- #}
+    <section class="dash-grid" aria-label="Indicadores clave">
+        <article class="stat" data-kpi="usuarios_activos" title="Cuenta los usuarios con estado “activo” en el sistema.">
+            <div class="stat__top">
+                <span class="stat__label">Usuarios activos</span>
+                <span class="stat__icon stat__icon--accent">{% icon "users" size=18 %}</span>
+            </div>
+            <div class="stat__value" data-kpi-value>—</div>
+            <div class="stat__delta" data-kpi-delta>
+                <span class="skeleton-block" style="width: 120px; height: 12px;"></span>
+            </div>
+        </article>
+
+        <article class="stat" data-kpi="sesiones_activas" title="Sesiones vivas según el cache de Django (Redis). Una persona puede tener varias sesiones simultáneas (varios navegadores o dispositivos). Una sesión queda viva hasta que el usuario hace logout o vence SESSION_COOKIE_AGE.">
+            <div class="stat__top">
+                <span class="stat__label">Sesiones activas ahora</span>
+                <span class="stat__icon stat__icon--accent">{% icon "zap" size=18 %}</span>
+            </div>
+            <div class="stat__value" data-kpi-value>—</div>
+            <div class="stat__delta" data-kpi-delta>
+                <span class="skeleton-block" style="width: 120px; height: 12px;"></span>
+            </div>
+        </article>
+
+        <article class="stat" data-kpi="intentos_fallidos_24h" title="Logins fallidos en las últimas 24 horas móviles desde este momento. El chart de abajo agrupa por día calendario completo (00:00–23:59), por eso los totales pueden diferir.">
+            <div class="stat__top">
+                <span class="stat__label">Intentos fallidos · 24 h</span>
+                <span class="stat__icon stat__icon--alert">{% icon "warning" size=18 %}</span>
+            </div>
+            <div class="stat__value" data-kpi-value>—</div>
+            <div class="stat__delta" data-kpi-delta>
+                <span class="skeleton-block" style="width: 120px; height: 12px;"></span>
+            </div>
+        </article>
+
+        <article class="stat" data-kpi="cobertura_2fa" title="Porcentaje de usuarios activos que tienen un segundo factor configurado y activo. La alerta cuenta cuántos ADMIN o DIRECTOR siguen sin 2FA.">
+            <div class="stat__top">
+                <span class="stat__label">Cobertura 2FA</span>
+                <span class="stat__icon stat__icon--accent">{% icon "shieldCheck" size=18 %}</span>
+            </div>
+            <div class="stat__value" data-kpi-value>—</div>
+            <div class="stat__delta" data-kpi-delta>
+                <span class="skeleton-block" style="width: 120px; height: 12px;"></span>
+            </div>
+        </article>
+
+        <article class="stat" data-kpi="password_proximos_caducar" title="Usuarios activos cuya contraseña está dentro de la ventana de aviso configurada en su Tipo de Usuario (días de caducidad menos días de aviso).">
+            <div class="stat__top">
+                <span class="stat__label">Contraseñas por caducar</span>
+                <span class="stat__icon stat__icon--alert">{% icon "key" size=18 %}</span>
+            </div>
+            <div class="stat__value" data-kpi-value>—</div>
+            <div class="stat__delta" data-kpi-delta>
+                <span class="skeleton-block" style="width: 120px; height: 12px;"></span>
+            </div>
+        </article>
+    </section>
+
+    {# --- Charts: logins 7d + distribución --- #}
+    <section class="dash-2col">
+        <article class="card">
+            <header class="card__header">
+                <div>
+                    <h3 class="card__title">Logins · últimos 7 días</h3>
+                    <p class="card__sub" id="dashSegChartSub">
+                        <span class="skeleton-block" style="width: 200px; height: 12px;"></span>
+                    </p>
+                </div>
+            </header>
+            <div class="card__body card__body--flush">
+                <div class="chart-area" id="dashSegChart7d"></div>
+            </div>
+        </article>
+
+        <article class="card">
+            <header class="card__header">
+                <h3 class="card__title">Distribución por tipo de usuario</h3>
+            </header>
+            <div class="donut-wrap" id="dashSegDonut">
+                <div class="skeleton-block" style="width: 160px; height: 160px; border-radius: 50%;"></div>
+            </div>
+        </article>
+    </section>
+
+    {# --- Listas: pendientes + sospechosos --- #}
+    <section class="dash-2col">
+        <article class="card">
+            <header class="card__header">
+                <div>
+                    <h3 class="card__title">Pendientes de activación</h3>
+                    <p class="card__sub" id="dashSegPendientesSub">
+                        <span class="skeleton-block" style="width: 180px; height: 12px;"></span>
+                    </p>
+                </div>
+                <a class="card__link" href="{% url 'accounts:usuarios_list' %}">Ver todos</a>
+            </header>
+            <div class="card__body card__body--flush dash-list" id="dashSegPendientes">
+                {% for _ in "12345" %}
+                <div class="dash-list__row dash-list__row--skeleton">
+                    <span class="skeleton-block" style="width: 28px; height: 28px; border-radius: 50%;"></span>
+                    <div style="flex: 1;">
+                        <span class="skeleton-block" style="width: 60%; height: 12px;"></span>
+                        <span class="skeleton-block" style="width: 40%; height: 10px; margin-top: 4px;"></span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="card">
+            <header class="card__header">
+                <div>
+                    <h3 class="card__title">Intentos sospechosos · 24 h</h3>
+                    <p class="card__sub">Investiga accesos fallidos antes de un incidente</p>
+                </div>
+                <a class="card__link" href="{% url 'seguridad:bitacora_acceso_list' %}">Ver bitácora</a>
+            </header>
+            <div class="card__body card__body--flush dash-list" id="dashSegSospechosos">
+                {% for _ in "12345" %}
+                <div class="dash-list__row dash-list__row--skeleton">
+                    <span class="skeleton-block" style="width: 22px; height: 22px; border-radius: 6px;"></span>
+                    <div style="flex: 1;">
+                        <span class="skeleton-block" style="width: 70%; height: 12px;"></span>
+                        <span class="skeleton-block" style="width: 50%; height: 10px; margin-top: 4px;"></span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    {# --- Bitácora reciente --- #}
+    <article class="card">
+        <header class="card__header">
+            <div>
+                <h3 class="card__title">Bitácora reciente</h3>
+                <p class="card__sub">Últimas acciones críticas del módulo Seguridad</p>
+            </div>
+            <a class="card__link" href="{% url 'seguridad:bitacora_accion_list' %}">Ver toda la auditoría</a>
+        </header>
+        <div class="card__body card__body--flush dash-list" id="dashSegBitacora">
+            {% for _ in "123456" %}
+            <div class="dash-list__row dash-list__row--skeleton">
+                <span class="skeleton-block" style="width: 8px; height: 8px; border-radius: 50%;"></span>
+                <span class="skeleton-block" style="width: 48px; height: 12px;"></span>
+                <span class="skeleton-block" style="flex: 1; height: 12px;"></span>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module" src="{% static 'js/screens/seguridad/dashboard_seguridad.js' %}"></script>
+{% endblock %}

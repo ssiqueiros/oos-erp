@@ -1,0 +1,27 @@
+{% extends "accounts/auth_base.html" %}
+
+{% block title %}Activa tu cuenta · OOS Sistemas{% endblock %}
+
+{% block content %}
+<h1 class="auth-title">Activa tu cuenta</h1>
+<p class="auth-text">
+    Hola {{ usuario.first_name|default:usuario.username }}, establece la contraseña con la que vas a iniciar sesión.
+    Una vez activada, podrás acceder al sistema con tu nombre de usuario <strong>{{ usuario.username }}</strong>.
+</p>
+
+<form method="post" novalidate>
+    {% csrf_token %}
+
+    {% include "accounts/_password_field.html" with field_name="password" field_id="id_password" label="Nueva contraseña" help_text="Mínimo 10 caracteres, con mayúsculas, minúsculas, números y símbolos." errors=form.password.errors %}
+
+    {% include "accounts/_password_field.html" with field_name="password_confirmacion" field_id="id_password_confirmacion" label="Confirma la contraseña" help_text="" errors=form.password_confirmacion.errors %}
+
+    {% for error in form.non_field_errors %}
+        <div class="auth-error">{{ error }}</div>
+    {% endfor %}
+
+    <button class="auth-btn" type="submit">Activar mi cuenta</button>
+</form>
+
+<div class="auth-foot">El link expira en {{ form.usuario.link_activacion_expira|default:"1 hora" }}.</div>
+{% endblock %}
