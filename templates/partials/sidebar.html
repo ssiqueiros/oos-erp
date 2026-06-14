@@ -8,7 +8,7 @@
 {% with current=request.resolver_match.view_name|default:"" %}
 <aside class="sidebar" data-collapsed="false" id="sidebar">
     <div class="sidebar__brand">
-        <img class="sidebar__logo-img" src="{% static 'img/logo_oos.png' %}" alt="OOS">
+        <span class="sidebar__logo" aria-label="OOS">OOS</span>
         <div class="sidebar__brand-text">
             <div class="sidebar__brand-name">Sistemas</div>
             <div class="sidebar__brand-sub">v 2.0 · enterprise</div>

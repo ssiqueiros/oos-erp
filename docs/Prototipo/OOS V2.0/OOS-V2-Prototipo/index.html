@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"></meta>
+<meta name="viewport" content="width=device-width, initial-scale=1"></meta>
+<title>OOS V2.0 — Prototipo (Bosque)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"></link>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"></link>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet"></link>
+<link href="oos/proto/styles.css" rel="stylesheet"></link>
+</head>
+<body>
+<template id="__bundler_thumbnail">
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<rect width="100" height="100" rx="18" fill="#15532F"></rect>
+<text x="50" y="63" font-family="Schibsted Grotesk, sans-serif" font-size="34" font-weight="700" fill="#E3F1E8" text-anchor="middle">OOS</text>
+</svg>
+</template>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script src="oos/themes.js"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="oos/proto/ui.jsx"></script>
+<script type="text/babel" src="oos/proto/Shell.jsx"></script>
+<script type="text/babel" src="oos/proto/InicioScreen.jsx"></script>
+<script type="text/babel" src="oos/proto/VentasScreen.jsx"></script>
+<script type="text/babel" src="oos/proto/InventarioScreen.jsx"></script>
+<script type="text/babel" src="oos/proto/ClientesScreen.jsx"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "density": "Compacta",
+  "corners": "Tema",
+  "sidebar": "Verde bosque"
+}/*EDITMODE-END*/;
+
+const SIDEBAR_CLARA = {
+  sideBg: "#FCFCF9",
+  sideBorder: "#E3E3DA",
+  sideText: "#3C463F",
+  sideMuted: "#98A19B",
+  sideActiveBg: "#E3F1E8",
+  sideActiveText: "#15532F",
+  sideAccent: "#1E7A4B",
+};
+
+function App() {
+  const [tw, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const [screen, setScreen] = React.useState(() => {
+    try { return localStorage.getItem("oosproto.screen") || "Inicio"; } catch (e) { return "Inicio"; }
+  });
+  const [abrirNueva, setAbrirNueva] = React.useState(false);
+
+  const nav = (s, opts) => {
+    setAbrirNueva(!!(opts && opts.abrirNueva));
+    setScreen(s);
+    try { localStorage.setItem("oosproto.screen", s); } catch (e) {}
+  };
+
+  const base = window.OOS_THEMES.bosque;
+  const t = tw.sidebar === "Clara" ? { ...base, ...SIDEBAR_CLARA } : base;
+  const u = tw.density === "Compacta" ? 0.82 : 1;
+  const r = (b) => (tw.corners === "Rectas" ? Math.min(b, 3) : tw.corners === "Redondeadas" ? b + 8 : b);
+
+  const implementadas = {
+    Inicio: <InicioScreen t={t} u={u} r={r} onNav={nav} />,
+    Ventas: <VentasScreen key={"v" + (abrirNueva ? 1 : 0)} t={t} u={u} r={r} abrirNueva={abrirNueva} onModalUsado={() => setAbrirNueva(false)} />,
+    Inventarios: <InventarioScreen t={t} u={u} r={r} />,
+    CRM: <ClientesScreen t={t} u={u} r={r} />,
+  };
+
+  return (
+    <React.Fragment>
+      <OOSShell t={t} r={r} active={screen} onNav={nav}>
+        {implementadas[screen] || <EmptyModule t={t} r={r} name={screen} onNav={nav} />}
+      </OOSShell>
+
+      <TweaksPanel>
+        <TweakSection label="Interfaz" />
+        <TweakRadio
+          label="Densidad"
+          value={tw.density}
+          options={["Cómoda", "Compacta"]}
+          onChange={(v) => setTweak("density", v)}
+        />
+        <TweakRadio
+          label="Esquinas"
+          value={tw.corners}
+          options={["Tema", "Rectas", "Redondeadas"]}
+          onChange={(v) => setTweak("corners", v)}
+        />
+        <TweakRadio
+          label="Barra lateral"
+          value={tw.sidebar}
+          options={["Verde bosque", "Clara"]}
+          onChange={(v) => setTweak("sidebar", v)}
+        />
+      </TweaksPanel>
+    </React.Fragment>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

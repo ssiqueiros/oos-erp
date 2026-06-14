@@ -15,11 +15,11 @@
   --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
 
-  /* Brand */
-  --oos-primary: #EFC92E;
-  --oos-primary-hover: #D4B129;
-  --oos-primary-soft: rgba(239, 201, 46, 0.12);
-  --oos-primary-soft-strong: rgba(239, 201, 46, 0.22);
+  /* Brand — Verde OOS (tema "Bosque" de Claude Design) */
+  --oos-primary: #1E7A4B;
+  --oos-primary-hover: #18653D;
+  --oos-primary-soft: rgba(30, 122, 75, 0.10);
+  --oos-primary-soft-strong: rgba(30, 122, 75, 0.18);
 
   /* Surfaces — LIGHT */
   /* hex equivalentes a OKLCH originales; Smart.UI export XLSX no parsea oklch() */
@@ -29,22 +29,23 @@
   --bg-hover: #F1F0ED;          /* oklch(0.955 0.004 80) */
   --bg-active: #EDEBE7;         /* oklch(0.94 0.005 80) */
 
-  /* Sidebar (siempre oscuro) */
-  --sidebar-bg: #15171B;        /* oklch(0.205 0.008 260) */
-  --sidebar-bg-elev: #1C1E22;   /* oklch(0.235 0.009 260) */
-  --sidebar-border: #26292D;    /* oklch(0.28 0.009 260) */
-  --sidebar-fg: #B4B7BD;        /* oklch(0.78 0.008 260) */
-  --sidebar-fg-strong: #F0F2F5; /* oklch(0.96 0.005 260) */
-  --sidebar-fg-muted: #6E7278;  /* oklch(0.55 0.01 260) */
-  --sidebar-hover: #202327;     /* oklch(0.255 0.009 260) */
-  --sidebar-active: #292D33;    /* oklch(0.295 0.012 260) */
+  /* Sidebar — Verde bosque (tema "Bosque" de Claude Design) */
+  --sidebar-bg: #142E20;        /* Verde bosque */
+  --sidebar-bg-elev: #1A3829;
+  --sidebar-border: #1E3D2C;
+  --sidebar-fg: #A9BEB0;        /* items inactivos (verde tenue) */
+  --sidebar-fg-strong: #FFFFFF; /* item activo / marca */
+  --sidebar-fg-muted: #7E978A;  /* etiquetas de sección */
+  --sidebar-hover: #1C3A29;
+  --sidebar-active: #234835;
+  --sidebar-accent: #5BD08F;    /* acento menta para indicador activo */
 
   /* Text */
   --fg-strong: #14161A;         /* oklch(0.20 0.008 260) */
   --fg: #303337;                /* oklch(0.32 0.008 260) */
   --fg-muted: #66696E;          /* oklch(0.52 0.008 260) */
   --fg-subtle: #95989D;         /* oklch(0.68 0.008 260) */
-  --fg-on-accent: #212529;
+  --fg-on-accent: #ffffff;
 
   /* Borders */
   --border: #E6E4E2;            /* oklch(0.92 0.004 80) */
@@ -125,7 +126,7 @@ smart-chart,
   /* Colores primarios */
   --smart-primary: var(--oos-primary);
   --smart-primary-color: var(--fg-on-accent);
-  --smart-primary-rgb: 239, 201, 46;
+  --smart-primary-rgb: 30, 122, 75;
 
   /* Superficies */
   --smart-background: var(--bg-elevated);

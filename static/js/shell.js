@@ -8,7 +8,7 @@ const STORAGE_KEY = 'oos-shell-prefs';
 const defaults = {
     theme: 'light',
     density: 'default',
-    accent: '#EFC92E',
+    accent: '#1E7A4B',
     sidebar: 'expanded',
     openGroups: [],
 };
@@ -36,7 +36,7 @@ function applyPrefs(prefs) {
     html.setAttribute('data-theme', prefs.theme);
     html.setAttribute('data-density', prefs.density);
 
-    if (prefs.accent && prefs.accent !== '#EFC92E') {
+    if (prefs.accent && prefs.accent !== '#1E7A4B') {
         html.style.setProperty('--oos-primary', prefs.accent);
     } else {
         html.style.removeProperty('--oos-primary');

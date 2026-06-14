@@ -1,0 +1,51 @@
+/* OOS V2.0 — Prototipo (Bosque)
+   Estilos base globales. Los colores, tipografías y espaciados por componente
+   se controlan mediante tokens de tema en oos/themes.js (se aplican vía React),
+   lo que permite cambiarlos en vivo desde el panel de Tweaks. */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+#root {
+  height: 100%;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+/* Tipografía base de la interfaz */
+body {
+  font-family: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Scrollbars discretas, acordes al tema Bosque */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c7cfc8 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #c7cfc8;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #aab4ac;
+  background-clip: padding-box;
+}

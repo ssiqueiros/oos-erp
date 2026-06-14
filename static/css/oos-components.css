@@ -1625,7 +1625,7 @@ label.is-disabled {
     background: var(--oos-primary-soft);
 }
 .chip-item--required .chip-item__key {
-    background: rgba(239, 201, 46, 0.25);
+    background: rgba(30, 122, 75, 0.15);
     color: var(--oos-primary);
 }
 
@@ -1739,7 +1739,7 @@ label.is-disabled {
     background: var(--oos-primary-soft);
 }
 .row-pick--active .row-pick__key {
-    background: rgba(239, 201, 46, 0.25);
+    background: rgba(30, 122, 75, 0.15);
     color: var(--oos-primary);
 }
 
