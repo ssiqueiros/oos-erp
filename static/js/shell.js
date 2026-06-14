@@ -17,7 +17,11 @@ function loadPrefs() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return { ...defaults };
-        return { ...defaults, ...JSON.parse(raw) };
+        const stored = JSON.parse(raw);
+        // Migración tras el rebrand: descartar el acento dorado anterior
+        // (#EFC92E) para que tome el verde OOS por defecto.
+        if (stored.accent === '#EFC92E') delete stored.accent;
+        return { ...defaults, ...stored };
     } catch {
         return { ...defaults };
     }

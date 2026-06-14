@@ -39,6 +39,7 @@
   --sidebar-hover: #1C3A29;
   --sidebar-active: #234835;
   --sidebar-accent: #5BD08F;    /* acento menta para indicador activo */
+  --sidebar-icon-accent: #EFC92E; /* íconos del menú en ámbar (resaltan sobre el verde) */
 
   /* Text */
   --fg-strong: #14161A;         /* oklch(0.20 0.008 260) */

@@ -20,10 +20,10 @@
             <span>Exportar</span>
         </button>
         <button type="button" class="btn btn--primary" id="emp-btn-nuevo"
-                title="{% if 'ALTA' in privilegios %}Crear nueva empresa{% else %}Requiere privilegio ALTA{% endif %}"
+                title="{% if 'ALTA' in privilegios %}Crear nuevo registro{% else %}Requiere privilegio ALTA{% endif %}"
                 {% if "ALTA" not in privilegios %}disabled{% endif %}>
             <span class="btn__icon">{% icon "plus" size=14 %}</span>
-            <span>Nueva</span>
+            <span>Nuevo</span>
         </button>
     </div>
 </header>
@@ -58,7 +58,7 @@
        data-puede-del="{% if 'DEL' in privilegios %}1{% else %}0{% endif %}" hidden>
     <header class="slide-panel__header">
         <div>
-            <h2 class="slide-panel__title" id="emp-panel-title">Nueva empresa</h2>
+            <h2 class="slide-panel__title" id="emp-panel-title">Nuevo registro</h2>
             <p class="slide-panel__subtitle" id="emp-panel-subtitle">Da de alta una empresa cliente del sistema</p>
         </div>
         <div class="slide-panel__header-actions">
